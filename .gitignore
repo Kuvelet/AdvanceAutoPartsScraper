@@ -1,0 +1,17 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.env
+.env.*
+!.env.example
+aap_parts_history.csv
+aap_parts_run.csv
+aap_state.json
+diag_cards.html
+*.tmp
+*.log
+requirements-installed*.txt
+.DS_Store
+Thumbs.db

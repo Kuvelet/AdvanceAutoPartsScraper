@@ -1,0 +1,4932 @@
+{
+  "startUrl": "https://example.invalid/search?page=3",
+  "selectors": {
+    "card_list": "div[data-testid='dog-ear']",
+    "title_link": ".css-1bwgs0x a.css-1my37vd",
+    "title_node": ".css-1bwgs0x p.css-tc4f3w",
+    "price_node_strict": "div.css-iib095",
+    "price_container": "[data-testid='price-box'], .css-1qa1a31",
+    "part_node": "span.css-scvhiv,[aria-label^='Part number']",
+    "next_button": "a[rel='next'], a[aria-label*='Next']:not([aria-disabled='true']), button[aria-label*='Next']:not([disabled])"
+  },
+  "grid": "\n// Working price extractor, authored 2026-12-09. Not recovered conversation code.\n(S) => {\n  const toAbs = (href) => { try { return new URL(href, location.href).toString(); } catch { return href || null; } };\n  const text = (el) => (el ? (el.textContent || \"\").replace(/\\s+/g, \" \").trim() : null);\n  const isVis = (el) => {\n    if (!el) return false;\n    const cs = getComputedStyle(el);\n    if (cs.visibility === \"hidden\" || cs.display === \"none\") return false;\n    const r = el.getBoundingClientRect();\n    return r.width > 0 && r.height > 0;\n  };\n  const hidden = (el) => {\n    const cs = getComputedStyle(el);\n    return el.getAttribute(\"hidden\") !== null || cs.display === \"none\" ||\n      cs.visibility === \"hidden\" || cs.visibility === \"collapse\";\n  };\n  const visibleText = (node) => {\n    if (node.nodeType === 3) return node.textContent || \"\";\n    if (node.nodeType !== 1 || hidden(node)) return \"\";\n    return Array.from(node.childNodes).map(visibleText).join(\"\");\n  };\n  const visiblePrice = (el, root) => {\n    for (let p = el; p; p = p.parentElement) {\n      if (hidden(p)) return false;\n      if (p === root) return isVis(el);\n    }\n    return false;\n  };\n  const tokens = (el) => visibleText(el).replace(/\\s+/g, \"\").match(/\\$[\\d,]+\\.\\d{2}/g) || [];\n  const amount = (el) => {\n    const values = tokens(el);\n    // A numeric candidate must not itself combine several prices.\n    if (values.length > 1) return null;\n    const aria = (el.getAttribute(\"aria-label\") || \"\").trim();\n    if (/^\\d+(?:\\.\\d{2})?$/.test(aria)) return `$${Number(aria).toFixed(2)}`;\n    return values.length === 1 ? values[0] : null;\n  };\n  const label = (el) => {\n    const value = visibleText(el);\n    const clearance = /\\bclearance\\b/i.test(value);\n    const regular = /\\bregular\\b/i.test(value);\n    if (clearance && regular) return \"ambiguous\";\n    return clearance ? \"clearance\" : (regular ? \"regular\" : null);\n  };\n  const pricesFor = (root) => {\n    const strict = Array.from(root.querySelectorAll(S.price_node_strict))\n      .filter(n => visiblePrice(n, root));\n    // Nested strict wrappers must not duplicate their own numeric descendants.\n    const leaves = strict.filter(n => !strict.some(other => other !== n && n.contains(other)));\n    const nearestBox = (node) => {\n      for (let p = node; p && p !== root; p = p.parentElement) {\n        if (p.matches(S.price_container)) return p;\n      }\n      return null;\n    };\n    const entries = leaves.map(node => {\n      const box = nearestBox(node);\n      let kind = label(node);\n      // Borrow a sibling label only from a scope containing this price alone.\n      // Never read all card text or cross the nearest explicit price-box boundary.\n      if (!kind && box && box !== node) {\n        for (let p = node.parentElement; p && p !== root; p = p.parentElement) {\n          if (leaves.filter(n => p.contains(n)).length !== 1 || tokens(p).length > 1) break;\n          kind = label(p);\n          if (kind || p === box) break;\n        }\n      }\n      return {node, box, kind, value: amount(node)};\n    });\n    const values = {regular: new Map(), clearance: new Map()};\n    const addValue = (kind, value) => {\n      if (!value || !values[kind]) return;\n      // Compare equivalent money tokens without commas or leading zeroes,\n      // retaining the first raw spelling. No floating-point comparison needed.\n      const key = value.slice(1).replace(/,/g, \"\").replace(/^0+(?=\\d)/, \"\");\n      if (!values[kind].has(key)) values[kind].set(key, value);\n    };\n    for (const entry of entries) {\n      let kind = entry.kind;\n      if (!kind) {\n        // An unassociated shared Clearance label cannot identify either amount.\n        const boxLabel = entry.box ? label(entry.box) : null;\n        const assignedClearance = entries.some(other => other.box === entry.box && other.kind === \"clearance\");\n        if ((boxLabel === \"clearance\" || boxLabel === \"ambiguous\") && !assignedClearance) continue;\n        kind = \"regular\";\n      }\n      addValue(kind, entry.value);\n    }\n    // A fallback can read one amount in a dedicated price box with no strict\n    // numeric nodes. Do not rescan a composite box or resurrect a hidden node.\n    const boxes = Array.from(root.querySelectorAll(S.price_container)).filter(b => visiblePrice(b, root));\n    for (const box of boxes) {\n      if (box.querySelectorAll(S.price_node_strict).length || box.matches(S.price_node_strict)) continue;\n      if (boxes.some(other => other !== box && box.contains(other))) continue;\n      const value = amount(box);\n      const kind = label(box) || \"regular\";\n      addValue(kind, value);\n    }\n    // Distinct conflicting amounts in a category are ambiguous; DOM order is\n    // not a pricing rule. Equal-valued regular and clearance remain independent.\n    const unique = values => values.size === 1 ? Array.from(values.values())[0] : null;\n    return {regular: unique(values.regular), clearance: unique(values.clearance)};\n  };\n\n  const cards = Array.from(document.querySelectorAll(S.card_list));\n  const out = [];\n  for (const root of cards) {\n    if (!isVis(root)) continue;\n\n    // Title + URL\n    let title = null, href = null;\n    const p = root.querySelector(S.title_node);\n    if (p) title = p.getAttribute(\"title\") || text(p) || null;\n    const a = root.querySelector(S.title_link);\n    if (a) {\n      href = toAbs(a.getAttribute(\"href\"));\n      if (!title) {\n        const maybeP = a.querySelector(\"p\") || a;\n        title = maybeP.getAttribute(\"title\") || text(maybeP) || title;\n      }\n    }\n\n    const prices = pricesFor(root);\n    const priceRegRaw = prices.regular;\n    const priceClearRaw = prices.clearance;\n\n    // Part number\n    let part = null;\n    const pnEl = root.querySelector(S.part_node);\n    if (pnEl) {\n      const aria = pnEl.getAttribute(\"aria-label\") || \"\";\n      const ariaMatch = aria.match(/Part number\\s+(.+)/i);\n      if (ariaMatch && ariaMatch[1]) {\n        part = ariaMatch[1].replace(/\\s+/g,\"\");\n      }\n      if (!part) {\n        const t = (pnEl.textContent || \"\");\n        const m = t.match(/Part\\s*#\\s*([A-Za-z0-9\\-._\\/ ]+)/i);\n        if (m && m[1]) part = m[1].trim();\n      }\n    }\n\n    const priceEffRaw = priceClearRaw || priceRegRaw;\n    out.push({\n      title: title || null,\n      part_number: part || null,\n      product_url: href || null,\n      price_regular_raw: priceRegRaw || null,\n      price_clearance_raw: priceClearRaw || null,\n      price_effective_raw: priceEffRaw || null,\n    });\n  }\n  return { mode: \"cards\", items: out };\n}\n",
+  "javascript": [
+    {
+      "name": "GRID_JS",
+      "code": "\n// Working price extractor, authored 2026-12-09. Not recovered conversation code.\n(S) => {\n  const toAbs = (href) => { try { return new URL(href, location.href).toString(); } catch { return href || null; } };\n  const text = (el) => (el ? (el.textContent || \"\").replace(/\\s+/g, \" \").trim() : null);\n  const isVis = (el) => {\n    if (!el) return false;\n    const cs = getComputedStyle(el);\n    if (cs.visibility === \"hidden\" || cs.display === \"none\") return false;\n    const r = el.getBoundingClientRect();\n    return r.width > 0 && r.height > 0;\n  };\n  const hidden = (el) => {\n    const cs = getComputedStyle(el);\n    return el.getAttribute(\"hidden\") !== null || cs.display === \"none\" ||\n      cs.visibility === \"hidden\" || cs.visibility === \"collapse\";\n  };\n  const visibleText = (node) => {\n    if (node.nodeType === 3) return node.textContent || \"\";\n    if (node.nodeType !== 1 || hidden(node)) return \"\";\n    return Array.from(node.childNodes).map(visibleText).join(\"\");\n  };\n  const visiblePrice = (el, root) => {\n    for (let p = el; p; p = p.parentElement) {\n      if (hidden(p)) return false;\n      if (p === root) return isVis(el);\n    }\n    return false;\n  };\n  const tokens = (el) => visibleText(el).replace(/\\s+/g, \"\").match(/\\$[\\d,]+\\.\\d{2}/g) || [];\n  const amount = (el) => {\n    const values = tokens(el);\n    // A numeric candidate must not itself combine several prices.\n    if (values.length > 1) return null;\n    const aria = (el.getAttribute(\"aria-label\") || \"\").trim();\n    if (/^\\d+(?:\\.\\d{2})?$/.test(aria)) return `$${Number(aria).toFixed(2)}`;\n    return values.length === 1 ? values[0] : null;\n  };\n  const label = (el) => {\n    const value = visibleText(el);\n    const clearance = /\\bclearance\\b/i.test(value);\n    const regular = /\\bregular\\b/i.test(value);\n    if (clearance && regular) return \"ambiguous\";\n    return clearance ? \"clearance\" : (regular ? \"regular\" : null);\n  };\n  const pricesFor = (root) => {\n    const strict = Array.from(root.querySelectorAll(S.price_node_strict))\n      .filter(n => visiblePrice(n, root));\n    // Nested strict wrappers must not duplicate their own numeric descendants.\n    const leaves = strict.filter(n => !strict.some(other => other !== n && n.contains(other)));\n    const nearestBox = (node) => {\n      for (let p = node; p && p !== root; p = p.parentElement) {\n        if (p.matches(S.price_container)) return p;\n      }\n      return null;\n    };\n    const entries = leaves.map(node => {\n      const box = nearestBox(node);\n      let kind = label(node);\n      // Borrow a sibling label only from a scope containing this price alone.\n      // Never read all card text or cross the nearest explicit price-box boundary.\n      if (!kind && box && box !== node) {\n        for (let p = node.parentElement; p && p !== root; p = p.parentElement) {\n          if (leaves.filter(n => p.contains(n)).length !== 1 || tokens(p).length > 1) break;\n          kind = label(p);\n          if (kind || p === box) break;\n        }\n      }\n      return {node, box, kind, value: amount(node)};\n    });\n    const values = {regular: new Map(), clearance: new Map()};\n    const addValue = (kind, value) => {\n      if (!value || !values[kind]) return;\n      // Compare equivalent money tokens without commas or leading zeroes,\n      // retaining the first raw spelling. No floating-point comparison needed.\n      const key = value.slice(1).replace(/,/g, \"\").replace(/^0+(?=\\d)/, \"\");\n      if (!values[kind].has(key)) values[kind].set(key, value);\n    };\n    for (const entry of entries) {\n      let kind = entry.kind;\n      if (!kind) {\n        // An unassociated shared Clearance label cannot identify either amount.\n        const boxLabel = entry.box ? label(entry.box) : null;\n        const assignedClearance = entries.some(other => other.box === entry.box && other.kind === \"clearance\");\n        if ((boxLabel === \"clearance\" || boxLabel === \"ambiguous\") && !assignedClearance) continue;\n        kind = \"regular\";\n      }\n      addValue(kind, entry.value);\n    }\n    // A fallback can read one amount in a dedicated price box with no strict\n    // numeric nodes. Do not rescan a composite box or resurrect a hidden node.\n    const boxes = Array.from(root.querySelectorAll(S.price_container)).filter(b => visiblePrice(b, root));\n    for (const box of boxes) {\n      if (box.querySelectorAll(S.price_node_strict).length || box.matches(S.price_node_strict)) continue;\n      if (boxes.some(other => other !== box && box.contains(other))) continue;\n      const value = amount(box);\n      const kind = label(box) || \"regular\";\n      addValue(kind, value);\n    }\n    // Distinct conflicting amounts in a category are ambiguous; DOM order is\n    // not a pricing rule. Equal-valued regular and clearance remain independent.\n    const unique = values => values.size === 1 ? Array.from(values.values())[0] : null;\n    return {regular: unique(values.regular), clearance: unique(values.clearance)};\n  };\n\n  const cards = Array.from(document.querySelectorAll(S.card_list));\n  const out = [];\n  for (const root of cards) {\n    if (!isVis(root)) continue;\n\n    // Title + URL\n    let title = null, href = null;\n    const p = root.querySelector(S.title_node);\n    if (p) title = p.getAttribute(\"title\") || text(p) || null;\n    const a = root.querySelector(S.title_link);\n    if (a) {\n      href = toAbs(a.getAttribute(\"href\"));\n      if (!title) {\n        const maybeP = a.querySelector(\"p\") || a;\n        title = maybeP.getAttribute(\"title\") || text(maybeP) || title;\n      }\n    }\n\n    const prices = pricesFor(root);\n    const priceRegRaw = prices.regular;\n    const priceClearRaw = prices.clearance;\n\n    // Part number\n    let part = null;\n    const pnEl = root.querySelector(S.part_node);\n    if (pnEl) {\n      const aria = pnEl.getAttribute(\"aria-label\") || \"\";\n      const ariaMatch = aria.match(/Part number\\s+(.+)/i);\n      if (ariaMatch && ariaMatch[1]) {\n        part = ariaMatch[1].replace(/\\s+/g,\"\");\n      }\n      if (!part) {\n        const t = (pnEl.textContent || \"\");\n        const m = t.match(/Part\\s*#\\s*([A-Za-z0-9\\-._\\/ ]+)/i);\n        if (m && m[1]) part = m[1].trim();\n      }\n    }\n\n    const priceEffRaw = priceClearRaw || priceRegRaw;\n    out.push({\n      title: title || null,\n      part_number: part || null,\n      product_url: href || null,\n      price_regular_raw: priceRegRaw || null,\n      price_clearance_raw: priceClearRaw || null,\n      price_effective_raw: priceEffRaw || null,\n    });\n  }\n  return { mode: \"cards\", items: out };\n}\n"
+    },
+    {
+      "name": "NEXT_HREF_JS",
+      "code": "\n(S) => {\n  const a = document.querySelector(S.next_button);\n  if (a) {\n    if (a.tagName.toLowerCase() === \"a\") {\n      try { return new URL(a.getAttribute(\"href\"), location.href).toString(); }\n      catch { return a.getAttribute(\"href\"); }\n    }\n    return \"__CLICK__\";\n  }\n  return null;\n}\n"
+    }
+  ],
+  "cases": [
+    {
+      "name": "synthetic_regular_card",
+      "tree": {
+        "tag": "document",
+        "attrs": {},
+        "children": [
+          {
+            "tag": "div",
+            "attrs": {
+              "data-testid": "dog-ear"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "attrs": {
+                  "class": "css-1bwgs0x"
+                },
+                "children": [
+                  {
+                    "tag": "a",
+                    "attrs": {
+                      "href": "https://example.invalid/products/DEMO123",
+                      "class": "css-1my37vd"
+                    },
+                    "children": [
+                      {
+                        "tag": "p",
+                        "attrs": {
+                          "title": "Example Liftgate Support",
+                          "class": "css-tc4f3w"
+                        },
+                        "children": [
+                          "Example Liftgate Support"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {},
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "aria-label": "Part number D E M O 1 2 3",
+                      "class": "css-scvhiv"
+                    },
+                    "children": [
+                      "Part # DEMO123"
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {
+                  "data-testid": "price-box"
+                },
+                "children": [
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "aria-label": "42.99",
+                      "class": "css-iib095"
+                    },
+                    "children": [
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-t2rzm7"
+                        },
+                        "children": [
+                          "$"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-15cggpf"
+                        },
+                        "children": [
+                          "42"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-2izyy6"
+                        },
+                        "children": [
+                          ".99"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "provenance": "Synthetic regular-only product card.",
+      "expected": [
+        {
+          "title": "Example Liftgate Support",
+          "part_number": "DEMO123",
+          "price_regular_raw": "$42.99",
+          "price_clearance_raw": null,
+          "price_effective_raw": "$42.99"
+        }
+      ]
+    },
+    {
+      "name": "clearance_only",
+      "tree": {
+        "tag": "document",
+        "attrs": {},
+        "children": [
+          {
+            "tag": "div",
+            "attrs": {
+              "data-testid": "dog-ear"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "attrs": {
+                  "class": "css-1bwgs0x"
+                },
+                "children": [
+                  {
+                    "tag": "a",
+                    "attrs": {
+                      "href": "https://example.invalid/products/DEMO123",
+                      "class": "css-1my37vd"
+                    },
+                    "children": [
+                      {
+                        "tag": "p",
+                        "attrs": {
+                          "title": "Example Liftgate Support",
+                          "class": "css-tc4f3w"
+                        },
+                        "children": [
+                          "Example Liftgate Support"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {},
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "aria-label": "Part number D E M O 1 2 3",
+                      "class": "css-scvhiv"
+                    },
+                    "children": [
+                      "Part # DEMO123"
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {
+                  "data-testid": "price-box",
+                  "class": "css-1qa1a31"
+                },
+                "children": [
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "aria-label": "15.95",
+                      "class": "css-iib095"
+                    },
+                    "children": [
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-vurnku"
+                        },
+                        "children": [
+                          "Clearance\u00a0"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-t2rzm7"
+                        },
+                        "children": [
+                          "$"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-15cggpf"
+                        },
+                        "children": [
+                          "15"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-2izyy6"
+                        },
+                        "children": [
+                          ".95"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "expected": [
+        {
+          "title": "Example Liftgate Support",
+          "part_number": "DEMO123",
+          "price_regular_raw": null,
+          "price_clearance_raw": "$15.95",
+          "price_effective_raw": "$15.95"
+        }
+      ]
+    },
+    {
+      "name": "shared_box_regular_first",
+      "tree": {
+        "tag": "document",
+        "attrs": {},
+        "children": [
+          {
+            "tag": "div",
+            "attrs": {
+              "data-testid": "dog-ear"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "attrs": {
+                  "class": "css-1bwgs0x"
+                },
+                "children": [
+                  {
+                    "tag": "a",
+                    "attrs": {
+                      "href": "https://example.invalid/products/DEMO123",
+                      "class": "css-1my37vd"
+                    },
+                    "children": [
+                      {
+                        "tag": "p",
+                        "attrs": {
+                          "title": "Example Liftgate Support",
+                          "class": "css-tc4f3w"
+                        },
+                        "children": [
+                          "Example Liftgate Support"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {},
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "aria-label": "Part number D E M O 1 2 3",
+                      "class": "css-scvhiv"
+                    },
+                    "children": [
+                      "Part # DEMO123"
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {
+                  "data-testid": "price-box",
+                  "class": "css-1qa1a31"
+                },
+                "children": [
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "aria-label": "42.99",
+                      "class": "css-iib095"
+                    },
+                    "children": [
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-t2rzm7"
+                        },
+                        "children": [
+                          "$"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-15cggpf"
+                        },
+                        "children": [
+                          "42"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-2izyy6"
+                        },
+                        "children": [
+                          ".99"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "aria-label": "15.95",
+                      "class": "css-iib095"
+                    },
+                    "children": [
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-vurnku"
+                        },
+                        "children": [
+                          "Clearance\u00a0"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-t2rzm7"
+                        },
+                        "children": [
+                          "$"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-15cggpf"
+                        },
+                        "children": [
+                          "15"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-2izyy6"
+                        },
+                        "children": [
+                          ".95"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "expected": [
+        {
+          "title": "Example Liftgate Support",
+          "part_number": "DEMO123",
+          "price_regular_raw": "$42.99",
+          "price_clearance_raw": "$15.95",
+          "price_effective_raw": "$15.95"
+        }
+      ]
+    },
+    {
+      "name": "separate_boxes_regular_first",
+      "tree": {
+        "tag": "document",
+        "attrs": {},
+        "children": [
+          {
+            "tag": "div",
+            "attrs": {
+              "data-testid": "dog-ear"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "attrs": {
+                  "class": "css-1bwgs0x"
+                },
+                "children": [
+                  {
+                    "tag": "a",
+                    "attrs": {
+                      "href": "https://example.invalid/products/DEMO123",
+                      "class": "css-1my37vd"
+                    },
+                    "children": [
+                      {
+                        "tag": "p",
+                        "attrs": {
+                          "title": "Example Liftgate Support",
+                          "class": "css-tc4f3w"
+                        },
+                        "children": [
+                          "Example Liftgate Support"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {},
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "aria-label": "Part number D E M O 1 2 3",
+                      "class": "css-scvhiv"
+                    },
+                    "children": [
+                      "Part # DEMO123"
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {
+                  "data-testid": "price-box",
+                  "class": "css-1qa1a31"
+                },
+                "children": [
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "aria-label": "42.99",
+                      "class": "css-iib095"
+                    },
+                    "children": [
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-t2rzm7"
+                        },
+                        "children": [
+                          "$"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-15cggpf"
+                        },
+                        "children": [
+                          "42"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-2izyy6"
+                        },
+                        "children": [
+                          ".99"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {
+                  "data-testid": "price-box",
+                  "class": "css-1qa1a31"
+                },
+                "children": [
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "aria-label": "15.95",
+                      "class": "css-iib095"
+                    },
+                    "children": [
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-vurnku"
+                        },
+                        "children": [
+                          "Clearance\u00a0"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-t2rzm7"
+                        },
+                        "children": [
+                          "$"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-15cggpf"
+                        },
+                        "children": [
+                          "15"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-2izyy6"
+                        },
+                        "children": [
+                          ".95"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "expected": [
+        {
+          "title": "Example Liftgate Support",
+          "part_number": "DEMO123",
+          "price_regular_raw": "$42.99",
+          "price_clearance_raw": "$15.95",
+          "price_effective_raw": "$15.95"
+        }
+      ]
+    },
+    {
+      "name": "shared_box_clearance_first",
+      "tree": {
+        "tag": "document",
+        "attrs": {},
+        "children": [
+          {
+            "tag": "div",
+            "attrs": {
+              "data-testid": "dog-ear"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "attrs": {
+                  "class": "css-1bwgs0x"
+                },
+                "children": [
+                  {
+                    "tag": "a",
+                    "attrs": {
+                      "href": "https://example.invalid/products/DEMO123",
+                      "class": "css-1my37vd"
+                    },
+                    "children": [
+                      {
+                        "tag": "p",
+                        "attrs": {
+                          "title": "Example Liftgate Support",
+                          "class": "css-tc4f3w"
+                        },
+                        "children": [
+                          "Example Liftgate Support"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {},
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "aria-label": "Part number D E M O 1 2 3",
+                      "class": "css-scvhiv"
+                    },
+                    "children": [
+                      "Part # DEMO123"
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {
+                  "data-testid": "price-box",
+                  "class": "css-1qa1a31"
+                },
+                "children": [
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "aria-label": "15.95",
+                      "class": "css-iib095"
+                    },
+                    "children": [
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-vurnku"
+                        },
+                        "children": [
+                          "Clearance\u00a0"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-t2rzm7"
+                        },
+                        "children": [
+                          "$"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-15cggpf"
+                        },
+                        "children": [
+                          "15"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-2izyy6"
+                        },
+                        "children": [
+                          ".95"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "aria-label": "42.99",
+                      "class": "css-iib095"
+                    },
+                    "children": [
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-t2rzm7"
+                        },
+                        "children": [
+                          "$"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-15cggpf"
+                        },
+                        "children": [
+                          "42"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-2izyy6"
+                        },
+                        "children": [
+                          ".99"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "expected": [
+        {
+          "title": "Example Liftgate Support",
+          "part_number": "DEMO123",
+          "price_regular_raw": "$42.99",
+          "price_clearance_raw": "$15.95",
+          "price_effective_raw": "$15.95"
+        }
+      ]
+    },
+    {
+      "name": "separate_boxes_clearance_first",
+      "tree": {
+        "tag": "document",
+        "attrs": {},
+        "children": [
+          {
+            "tag": "div",
+            "attrs": {
+              "data-testid": "dog-ear"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "attrs": {
+                  "class": "css-1bwgs0x"
+                },
+                "children": [
+                  {
+                    "tag": "a",
+                    "attrs": {
+                      "href": "https://example.invalid/products/DEMO123",
+                      "class": "css-1my37vd"
+                    },
+                    "children": [
+                      {
+                        "tag": "p",
+                        "attrs": {
+                          "title": "Example Liftgate Support",
+                          "class": "css-tc4f3w"
+                        },
+                        "children": [
+                          "Example Liftgate Support"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {},
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "aria-label": "Part number D E M O 1 2 3",
+                      "class": "css-scvhiv"
+                    },
+                    "children": [
+                      "Part # DEMO123"
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {
+                  "data-testid": "price-box",
+                  "class": "css-1qa1a31"
+                },
+                "children": [
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "aria-label": "15.95",
+                      "class": "css-iib095"
+                    },
+                    "children": [
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-vurnku"
+                        },
+                        "children": [
+                          "Clearance\u00a0"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-t2rzm7"
+                        },
+                        "children": [
+                          "$"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-15cggpf"
+                        },
+                        "children": [
+                          "15"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-2izyy6"
+                        },
+                        "children": [
+                          ".95"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {
+                  "data-testid": "price-box",
+                  "class": "css-1qa1a31"
+                },
+                "children": [
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "aria-label": "42.99",
+                      "class": "css-iib095"
+                    },
+                    "children": [
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-t2rzm7"
+                        },
+                        "children": [
+                          "$"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-15cggpf"
+                        },
+                        "children": [
+                          "42"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-2izyy6"
+                        },
+                        "children": [
+                          ".99"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "expected": [
+        {
+          "title": "Example Liftgate Support",
+          "part_number": "DEMO123",
+          "price_regular_raw": "$42.99",
+          "price_clearance_raw": "$15.95",
+          "price_effective_raw": "$15.95"
+        }
+      ]
+    },
+    {
+      "name": "sibling_label_within_own_wrapper",
+      "tree": {
+        "tag": "document",
+        "attrs": {},
+        "children": [
+          {
+            "tag": "div",
+            "attrs": {
+              "data-testid": "dog-ear"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "attrs": {
+                  "class": "css-1bwgs0x"
+                },
+                "children": [
+                  {
+                    "tag": "a",
+                    "attrs": {
+                      "href": "https://example.invalid/products/DEMO123",
+                      "class": "css-1my37vd"
+                    },
+                    "children": [
+                      {
+                        "tag": "p",
+                        "attrs": {
+                          "title": "Example Liftgate Support",
+                          "class": "css-tc4f3w"
+                        },
+                        "children": [
+                          "Example Liftgate Support"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {},
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "aria-label": "Part number D E M O 1 2 3",
+                      "class": "css-scvhiv"
+                    },
+                    "children": [
+                      "Part # DEMO123"
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {
+                  "data-testid": "price-box",
+                  "class": "css-1qa1a31"
+                },
+                "children": [
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "aria-label": "42.99",
+                      "class": "css-iib095"
+                    },
+                    "children": [
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-t2rzm7"
+                        },
+                        "children": [
+                          "$"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-15cggpf"
+                        },
+                        "children": [
+                          "42"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-2izyy6"
+                        },
+                        "children": [
+                          ".99"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "section",
+                    "attrs": {},
+                    "children": [
+                      {
+                        "tag": "span",
+                        "attrs": {},
+                        "children": [
+                          "Clearance"
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "attrs": {
+                          "aria-label": "15.95",
+                          "class": "css-iib095"
+                        },
+                        "children": [
+                          {
+                            "tag": "span",
+                            "attrs": {
+                              "class": "css-t2rzm7"
+                            },
+                            "children": [
+                              "$"
+                            ]
+                          },
+                          {
+                            "tag": "span",
+                            "attrs": {
+                              "class": "css-15cggpf"
+                            },
+                            "children": [
+                              "15"
+                            ]
+                          },
+                          {
+                            "tag": "span",
+                            "attrs": {
+                              "class": "css-2izyy6"
+                            },
+                            "children": [
+                              ".95"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "expected": [
+        {
+          "title": "Example Liftgate Support",
+          "part_number": "DEMO123",
+          "price_regular_raw": "$42.99",
+          "price_clearance_raw": "$15.95",
+          "price_effective_raw": "$15.95"
+        }
+      ]
+    },
+    {
+      "name": "sibling_label_wrapper_before_regular",
+      "tree": {
+        "tag": "document",
+        "attrs": {},
+        "children": [
+          {
+            "tag": "div",
+            "attrs": {
+              "data-testid": "dog-ear"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "attrs": {
+                  "class": "css-1bwgs0x"
+                },
+                "children": [
+                  {
+                    "tag": "a",
+                    "attrs": {
+                      "href": "https://example.invalid/products/DEMO123",
+                      "class": "css-1my37vd"
+                    },
+                    "children": [
+                      {
+                        "tag": "p",
+                        "attrs": {
+                          "title": "Example Liftgate Support",
+                          "class": "css-tc4f3w"
+                        },
+                        "children": [
+                          "Example Liftgate Support"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {},
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "aria-label": "Part number D E M O 1 2 3",
+                      "class": "css-scvhiv"
+                    },
+                    "children": [
+                      "Part # DEMO123"
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {
+                  "data-testid": "price-box",
+                  "class": "css-1qa1a31"
+                },
+                "children": [
+                  {
+                    "tag": "section",
+                    "attrs": {},
+                    "children": [
+                      {
+                        "tag": "span",
+                        "attrs": {},
+                        "children": [
+                          "Clearance"
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "attrs": {
+                          "aria-label": "15.95",
+                          "class": "css-iib095"
+                        },
+                        "children": [
+                          {
+                            "tag": "span",
+                            "attrs": {
+                              "class": "css-t2rzm7"
+                            },
+                            "children": [
+                              "$"
+                            ]
+                          },
+                          {
+                            "tag": "span",
+                            "attrs": {
+                              "class": "css-15cggpf"
+                            },
+                            "children": [
+                              "15"
+                            ]
+                          },
+                          {
+                            "tag": "span",
+                            "attrs": {
+                              "class": "css-2izyy6"
+                            },
+                            "children": [
+                              ".95"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "aria-label": "42.99",
+                      "class": "css-iib095"
+                    },
+                    "children": [
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-t2rzm7"
+                        },
+                        "children": [
+                          "$"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-15cggpf"
+                        },
+                        "children": [
+                          "42"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-2izyy6"
+                        },
+                        "children": [
+                          ".99"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "expected": [
+        {
+          "title": "Example Liftgate Support",
+          "part_number": "DEMO123",
+          "price_regular_raw": "$42.99",
+          "price_clearance_raw": "$15.95",
+          "price_effective_raw": "$15.95"
+        }
+      ]
+    },
+    {
+      "name": "single_box_sibling_clearance_label",
+      "tree": {
+        "tag": "document",
+        "attrs": {},
+        "children": [
+          {
+            "tag": "div",
+            "attrs": {
+              "data-testid": "dog-ear"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "attrs": {
+                  "class": "css-1bwgs0x"
+                },
+                "children": [
+                  {
+                    "tag": "a",
+                    "attrs": {
+                      "href": "https://example.invalid/products/DEMO123",
+                      "class": "css-1my37vd"
+                    },
+                    "children": [
+                      {
+                        "tag": "p",
+                        "attrs": {
+                          "title": "Example Liftgate Support",
+                          "class": "css-tc4f3w"
+                        },
+                        "children": [
+                          "Example Liftgate Support"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {},
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "aria-label": "Part number D E M O 1 2 3",
+                      "class": "css-scvhiv"
+                    },
+                    "children": [
+                      "Part # DEMO123"
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {
+                  "data-testid": "price-box",
+                  "class": "css-1qa1a31"
+                },
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {},
+                    "children": [
+                      "Clearance"
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "aria-label": "15.95",
+                      "class": "css-iib095"
+                    },
+                    "children": [
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-t2rzm7"
+                        },
+                        "children": [
+                          "$"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-15cggpf"
+                        },
+                        "children": [
+                          "15"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-2izyy6"
+                        },
+                        "children": [
+                          ".95"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "expected": [
+        {
+          "title": "Example Liftgate Support",
+          "part_number": "DEMO123",
+          "price_regular_raw": null,
+          "price_clearance_raw": "$15.95",
+          "price_effective_raw": "$15.95"
+        }
+      ]
+    },
+    {
+      "name": "equal_regular_and_clearance_amounts",
+      "tree": {
+        "tag": "document",
+        "attrs": {},
+        "children": [
+          {
+            "tag": "div",
+            "attrs": {
+              "data-testid": "dog-ear"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "attrs": {
+                  "class": "css-1bwgs0x"
+                },
+                "children": [
+                  {
+                    "tag": "a",
+                    "attrs": {
+                      "href": "https://example.invalid/products/DEMO123",
+                      "class": "css-1my37vd"
+                    },
+                    "children": [
+                      {
+                        "tag": "p",
+                        "attrs": {
+                          "title": "Example Liftgate Support",
+                          "class": "css-tc4f3w"
+                        },
+                        "children": [
+                          "Example Liftgate Support"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {},
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "aria-label": "Part number D E M O 1 2 3",
+                      "class": "css-scvhiv"
+                    },
+                    "children": [
+                      "Part # DEMO123"
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {
+                  "data-testid": "price-box",
+                  "class": "css-1qa1a31"
+                },
+                "children": [
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "aria-label": "42.99",
+                      "class": "css-iib095"
+                    },
+                    "children": [
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-t2rzm7"
+                        },
+                        "children": [
+                          "$"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-15cggpf"
+                        },
+                        "children": [
+                          "42"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-2izyy6"
+                        },
+                        "children": [
+                          ".99"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "aria-label": "42.99",
+                      "class": "css-iib095"
+                    },
+                    "children": [
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-vurnku"
+                        },
+                        "children": [
+                          "Clearance\u00a0"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-t2rzm7"
+                        },
+                        "children": [
+                          "$"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-15cggpf"
+                        },
+                        "children": [
+                          "42"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-2izyy6"
+                        },
+                        "children": [
+                          ".99"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "expected": [
+        {
+          "title": "Example Liftgate Support",
+          "part_number": "DEMO123",
+          "price_regular_raw": "$42.99",
+          "price_clearance_raw": "$42.99",
+          "price_effective_raw": "$42.99"
+        }
+      ]
+    },
+    {
+      "name": "aria_only_regular",
+      "tree": {
+        "tag": "document",
+        "attrs": {},
+        "children": [
+          {
+            "tag": "div",
+            "attrs": {
+              "data-testid": "dog-ear"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "attrs": {
+                  "class": "css-1bwgs0x"
+                },
+                "children": [
+                  {
+                    "tag": "a",
+                    "attrs": {
+                      "href": "https://example.invalid/products/DEMO123",
+                      "class": "css-1my37vd"
+                    },
+                    "children": [
+                      {
+                        "tag": "p",
+                        "attrs": {
+                          "title": "Example Liftgate Support",
+                          "class": "css-tc4f3w"
+                        },
+                        "children": [
+                          "Example Liftgate Support"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {},
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "aria-label": "Part number D E M O 1 2 3",
+                      "class": "css-scvhiv"
+                    },
+                    "children": [
+                      "Part # DEMO123"
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {
+                  "data-testid": "price-box",
+                  "class": "css-1qa1a31"
+                },
+                "children": [
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "class": "css-iib095",
+                      "aria-label": "42.99"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "expected": [
+        {
+          "title": "Example Liftgate Support",
+          "part_number": "DEMO123",
+          "price_regular_raw": "$42.99",
+          "price_clearance_raw": null,
+          "price_effective_raw": "$42.99"
+        }
+      ]
+    },
+    {
+      "name": "aria_only_clearance",
+      "tree": {
+        "tag": "document",
+        "attrs": {},
+        "children": [
+          {
+            "tag": "div",
+            "attrs": {
+              "data-testid": "dog-ear"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "attrs": {
+                  "class": "css-1bwgs0x"
+                },
+                "children": [
+                  {
+                    "tag": "a",
+                    "attrs": {
+                      "href": "https://example.invalid/products/DEMO123",
+                      "class": "css-1my37vd"
+                    },
+                    "children": [
+                      {
+                        "tag": "p",
+                        "attrs": {
+                          "title": "Example Liftgate Support",
+                          "class": "css-tc4f3w"
+                        },
+                        "children": [
+                          "Example Liftgate Support"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {},
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "aria-label": "Part number D E M O 1 2 3",
+                      "class": "css-scvhiv"
+                    },
+                    "children": [
+                      "Part # DEMO123"
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {
+                  "data-testid": "price-box",
+                  "class": "css-1qa1a31"
+                },
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {},
+                    "children": [
+                      "Clearance"
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "class": "css-iib095",
+                      "aria-label": "15.95"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "expected": [
+        {
+          "title": "Example Liftgate Support",
+          "part_number": "DEMO123",
+          "price_regular_raw": null,
+          "price_clearance_raw": "$15.95",
+          "price_effective_raw": "$15.95"
+        }
+      ]
+    },
+    {
+      "name": "split_text_without_aria",
+      "tree": {
+        "tag": "document",
+        "attrs": {},
+        "children": [
+          {
+            "tag": "div",
+            "attrs": {
+              "data-testid": "dog-ear"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "attrs": {
+                  "class": "css-1bwgs0x"
+                },
+                "children": [
+                  {
+                    "tag": "a",
+                    "attrs": {
+                      "href": "https://example.invalid/products/DEMO123",
+                      "class": "css-1my37vd"
+                    },
+                    "children": [
+                      {
+                        "tag": "p",
+                        "attrs": {
+                          "title": "Example Liftgate Support",
+                          "class": "css-tc4f3w"
+                        },
+                        "children": [
+                          "Example Liftgate Support"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {},
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "aria-label": "Part number D E M O 1 2 3",
+                      "class": "css-scvhiv"
+                    },
+                    "children": [
+                      "Part # DEMO123"
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {
+                  "data-testid": "price-box",
+                  "class": "css-1qa1a31"
+                },
+                "children": [
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "class": "css-iib095"
+                    },
+                    "children": [
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-t2rzm7"
+                        },
+                        "children": [
+                          "$"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-15cggpf"
+                        },
+                        "children": [
+                          "42"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-2izyy6"
+                        },
+                        "children": [
+                          ".99"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "expected": [
+        {
+          "title": "Example Liftgate Support",
+          "part_number": "DEMO123",
+          "price_regular_raw": "$42.99",
+          "price_clearance_raw": null,
+          "price_effective_raw": "$42.99"
+        }
+      ]
+    },
+    {
+      "name": "fallback_single_regular_box",
+      "tree": {
+        "tag": "document",
+        "attrs": {},
+        "children": [
+          {
+            "tag": "div",
+            "attrs": {
+              "data-testid": "dog-ear"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "attrs": {
+                  "class": "css-1bwgs0x"
+                },
+                "children": [
+                  {
+                    "tag": "a",
+                    "attrs": {
+                      "href": "https://example.invalid/products/DEMO123",
+                      "class": "css-1my37vd"
+                    },
+                    "children": [
+                      {
+                        "tag": "p",
+                        "attrs": {
+                          "title": "Example Liftgate Support",
+                          "class": "css-tc4f3w"
+                        },
+                        "children": [
+                          "Example Liftgate Support"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {},
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "aria-label": "Part number D E M O 1 2 3",
+                      "class": "css-scvhiv"
+                    },
+                    "children": [
+                      "Part # DEMO123"
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {
+                  "data-testid": "price-box",
+                  "class": "css-1qa1a31"
+                },
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {},
+                    "children": [
+                      "$"
+                    ]
+                  },
+                  {
+                    "tag": "span",
+                    "attrs": {},
+                    "children": [
+                      "42"
+                    ]
+                  },
+                  {
+                    "tag": "span",
+                    "attrs": {},
+                    "children": [
+                      ".99"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "expected": [
+        {
+          "title": "Example Liftgate Support",
+          "part_number": "DEMO123",
+          "price_regular_raw": "$42.99",
+          "price_clearance_raw": null,
+          "price_effective_raw": "$42.99"
+        }
+      ]
+    },
+    {
+      "name": "fallback_single_clearance_box",
+      "tree": {
+        "tag": "document",
+        "attrs": {},
+        "children": [
+          {
+            "tag": "div",
+            "attrs": {
+              "data-testid": "dog-ear"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "attrs": {
+                  "class": "css-1bwgs0x"
+                },
+                "children": [
+                  {
+                    "tag": "a",
+                    "attrs": {
+                      "href": "https://example.invalid/products/DEMO123",
+                      "class": "css-1my37vd"
+                    },
+                    "children": [
+                      {
+                        "tag": "p",
+                        "attrs": {
+                          "title": "Example Liftgate Support",
+                          "class": "css-tc4f3w"
+                        },
+                        "children": [
+                          "Example Liftgate Support"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {},
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "aria-label": "Part number D E M O 1 2 3",
+                      "class": "css-scvhiv"
+                    },
+                    "children": [
+                      "Part # DEMO123"
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {
+                  "data-testid": "price-box",
+                  "class": "css-1qa1a31"
+                },
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {},
+                    "children": [
+                      "Clearance"
+                    ]
+                  },
+                  {
+                    "tag": "span",
+                    "attrs": {},
+                    "children": [
+                      "$"
+                    ]
+                  },
+                  {
+                    "tag": "span",
+                    "attrs": {},
+                    "children": [
+                      "15"
+                    ]
+                  },
+                  {
+                    "tag": "span",
+                    "attrs": {},
+                    "children": [
+                      ".95"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "expected": [
+        {
+          "title": "Example Liftgate Support",
+          "part_number": "DEMO123",
+          "price_regular_raw": null,
+          "price_clearance_raw": "$15.95",
+          "price_effective_raw": "$15.95"
+        }
+      ]
+    },
+    {
+      "name": "no_price_box_no_delivery_fee_fallback",
+      "tree": {
+        "tag": "document",
+        "attrs": {},
+        "children": [
+          {
+            "tag": "div",
+            "attrs": {
+              "data-testid": "dog-ear"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "attrs": {
+                  "class": "css-1bwgs0x"
+                },
+                "children": [
+                  {
+                    "tag": "a",
+                    "attrs": {
+                      "href": "https://example.invalid/products/DEMO123",
+                      "class": "css-1my37vd"
+                    },
+                    "children": [
+                      {
+                        "tag": "p",
+                        "attrs": {
+                          "title": "Example Liftgate Support",
+                          "class": "css-tc4f3w"
+                        },
+                        "children": [
+                          "Example Liftgate Support"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {},
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "aria-label": "Part number D E M O 1 2 3",
+                      "class": "css-scvhiv"
+                    },
+                    "children": [
+                      "Part # DEMO123"
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "p",
+                "attrs": {},
+                "children": [
+                  "Delivery $8.99"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "expected": [
+        {
+          "title": "Example Liftgate Support",
+          "part_number": "DEMO123",
+          "price_regular_raw": null,
+          "price_clearance_raw": null,
+          "price_effective_raw": null
+        }
+      ]
+    },
+    {
+      "name": "missing_amount_in_price_box",
+      "tree": {
+        "tag": "document",
+        "attrs": {},
+        "children": [
+          {
+            "tag": "div",
+            "attrs": {
+              "data-testid": "dog-ear"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "attrs": {
+                  "class": "css-1bwgs0x"
+                },
+                "children": [
+                  {
+                    "tag": "a",
+                    "attrs": {
+                      "href": "https://example.invalid/products/DEMO123",
+                      "class": "css-1my37vd"
+                    },
+                    "children": [
+                      {
+                        "tag": "p",
+                        "attrs": {
+                          "title": "Example Liftgate Support",
+                          "class": "css-tc4f3w"
+                        },
+                        "children": [
+                          "Example Liftgate Support"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {},
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "aria-label": "Part number D E M O 1 2 3",
+                      "class": "css-scvhiv"
+                    },
+                    "children": [
+                      "Part # DEMO123"
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {
+                  "data-testid": "price-box",
+                  "class": "css-1qa1a31"
+                },
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {},
+                    "children": [
+                      "Clearance"
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "p",
+                "attrs": {},
+                "children": [
+                  "Delivery $8.99"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "expected": [
+        {
+          "title": "Example Liftgate Support",
+          "part_number": "DEMO123",
+          "price_regular_raw": null,
+          "price_clearance_raw": null,
+          "price_effective_raw": null
+        }
+      ]
+    },
+    {
+      "name": "hidden_regular_node",
+      "tree": {
+        "tag": "document",
+        "attrs": {},
+        "children": [
+          {
+            "tag": "div",
+            "attrs": {
+              "data-testid": "dog-ear"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "attrs": {
+                  "class": "css-1bwgs0x"
+                },
+                "children": [
+                  {
+                    "tag": "a",
+                    "attrs": {
+                      "href": "https://example.invalid/products/DEMO123",
+                      "class": "css-1my37vd"
+                    },
+                    "children": [
+                      {
+                        "tag": "p",
+                        "attrs": {
+                          "title": "Example Liftgate Support",
+                          "class": "css-tc4f3w"
+                        },
+                        "children": [
+                          "Example Liftgate Support"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {},
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "aria-label": "Part number D E M O 1 2 3",
+                      "class": "css-scvhiv"
+                    },
+                    "children": [
+                      "Part # DEMO123"
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {
+                  "data-testid": "price-box",
+                  "class": "css-1qa1a31"
+                },
+                "children": [
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "aria-label": "42.99",
+                      "class": "css-iib095",
+                      "style": "display:none"
+                    },
+                    "children": [
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-t2rzm7"
+                        },
+                        "children": [
+                          "$"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-15cggpf"
+                        },
+                        "children": [
+                          "42"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-2izyy6"
+                        },
+                        "children": [
+                          ".99"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "aria-label": "15.95",
+                      "class": "css-iib095"
+                    },
+                    "children": [
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-vurnku"
+                        },
+                        "children": [
+                          "Clearance\u00a0"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-t2rzm7"
+                        },
+                        "children": [
+                          "$"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-15cggpf"
+                        },
+                        "children": [
+                          "15"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-2izyy6"
+                        },
+                        "children": [
+                          ".95"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "expected": [
+        {
+          "title": "Example Liftgate Support",
+          "part_number": "DEMO123",
+          "price_regular_raw": null,
+          "price_clearance_raw": "$15.95",
+          "price_effective_raw": "$15.95"
+        }
+      ]
+    },
+    {
+      "name": "hidden_clearance_ancestor",
+      "tree": {
+        "tag": "document",
+        "attrs": {},
+        "children": [
+          {
+            "tag": "div",
+            "attrs": {
+              "data-testid": "dog-ear"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "attrs": {
+                  "class": "css-1bwgs0x"
+                },
+                "children": [
+                  {
+                    "tag": "a",
+                    "attrs": {
+                      "href": "https://example.invalid/products/DEMO123",
+                      "class": "css-1my37vd"
+                    },
+                    "children": [
+                      {
+                        "tag": "p",
+                        "attrs": {
+                          "title": "Example Liftgate Support",
+                          "class": "css-tc4f3w"
+                        },
+                        "children": [
+                          "Example Liftgate Support"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {},
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "aria-label": "Part number D E M O 1 2 3",
+                      "class": "css-scvhiv"
+                    },
+                    "children": [
+                      "Part # DEMO123"
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {
+                  "data-testid": "price-box",
+                  "class": "css-1qa1a31"
+                },
+                "children": [
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "aria-label": "42.99",
+                      "class": "css-iib095"
+                    },
+                    "children": [
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-t2rzm7"
+                        },
+                        "children": [
+                          "$"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-15cggpf"
+                        },
+                        "children": [
+                          "42"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-2izyy6"
+                        },
+                        "children": [
+                          ".99"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "section",
+                    "attrs": {
+                      "style": "display:none"
+                    },
+                    "children": [
+                      {
+                        "tag": "div",
+                        "attrs": {
+                          "aria-label": "15.95",
+                          "class": "css-iib095"
+                        },
+                        "children": [
+                          {
+                            "tag": "span",
+                            "attrs": {
+                              "class": "css-vurnku"
+                            },
+                            "children": [
+                              "Clearance\u00a0"
+                            ]
+                          },
+                          {
+                            "tag": "span",
+                            "attrs": {
+                              "class": "css-t2rzm7"
+                            },
+                            "children": [
+                              "$"
+                            ]
+                          },
+                          {
+                            "tag": "span",
+                            "attrs": {
+                              "class": "css-15cggpf"
+                            },
+                            "children": [
+                              "15"
+                            ]
+                          },
+                          {
+                            "tag": "span",
+                            "attrs": {
+                              "class": "css-2izyy6"
+                            },
+                            "children": [
+                              ".95"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "expected": [
+        {
+          "title": "Example Liftgate Support",
+          "part_number": "DEMO123",
+          "price_regular_raw": "$42.99",
+          "price_clearance_raw": null,
+          "price_effective_raw": "$42.99"
+        }
+      ]
+    },
+    {
+      "name": "hidden_clearance_visibility",
+      "tree": {
+        "tag": "document",
+        "attrs": {},
+        "children": [
+          {
+            "tag": "div",
+            "attrs": {
+              "data-testid": "dog-ear"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "attrs": {
+                  "class": "css-1bwgs0x"
+                },
+                "children": [
+                  {
+                    "tag": "a",
+                    "attrs": {
+                      "href": "https://example.invalid/products/DEMO123",
+                      "class": "css-1my37vd"
+                    },
+                    "children": [
+                      {
+                        "tag": "p",
+                        "attrs": {
+                          "title": "Example Liftgate Support",
+                          "class": "css-tc4f3w"
+                        },
+                        "children": [
+                          "Example Liftgate Support"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {},
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "aria-label": "Part number D E M O 1 2 3",
+                      "class": "css-scvhiv"
+                    },
+                    "children": [
+                      "Part # DEMO123"
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {
+                  "data-testid": "price-box",
+                  "class": "css-1qa1a31"
+                },
+                "children": [
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "aria-label": "42.99",
+                      "class": "css-iib095"
+                    },
+                    "children": [
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-t2rzm7"
+                        },
+                        "children": [
+                          "$"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-15cggpf"
+                        },
+                        "children": [
+                          "42"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-2izyy6"
+                        },
+                        "children": [
+                          ".99"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "aria-label": "15.95",
+                      "class": "css-iib095",
+                      "style": "visibility:hidden"
+                    },
+                    "children": [
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-vurnku"
+                        },
+                        "children": [
+                          "Clearance\u00a0"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-t2rzm7"
+                        },
+                        "children": [
+                          "$"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-15cggpf"
+                        },
+                        "children": [
+                          "15"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-2izyy6"
+                        },
+                        "children": [
+                          ".95"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "expected": [
+        {
+          "title": "Example Liftgate Support",
+          "part_number": "DEMO123",
+          "price_regular_raw": "$42.99",
+          "price_clearance_raw": null,
+          "price_effective_raw": "$42.99"
+        }
+      ]
+    },
+    {
+      "name": "multiple_cards_independent",
+      "tree": {
+        "tag": "document",
+        "attrs": {},
+        "children": [
+          {
+            "tag": "div",
+            "attrs": {
+              "data-testid": "dog-ear"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "attrs": {
+                  "class": "css-1bwgs0x"
+                },
+                "children": [
+                  {
+                    "tag": "a",
+                    "attrs": {
+                      "href": "https://example.invalid/products/DEMO123",
+                      "class": "css-1my37vd"
+                    },
+                    "children": [
+                      {
+                        "tag": "p",
+                        "attrs": {
+                          "title": "Example Liftgate Support",
+                          "class": "css-tc4f3w"
+                        },
+                        "children": [
+                          "Example Liftgate Support"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {},
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "aria-label": "Part number D E M O 1 2 3",
+                      "class": "css-scvhiv"
+                    },
+                    "children": [
+                      "Part # DEMO123"
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {
+                  "data-testid": "price-box",
+                  "class": "css-1qa1a31"
+                },
+                "children": [
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "aria-label": "15.95",
+                      "class": "css-iib095"
+                    },
+                    "children": [
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-vurnku"
+                        },
+                        "children": [
+                          "Clearance\u00a0"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-t2rzm7"
+                        },
+                        "children": [
+                          "$"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-15cggpf"
+                        },
+                        "children": [
+                          "15"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-2izyy6"
+                        },
+                        "children": [
+                          ".95"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "tag": "div",
+            "attrs": {
+              "data-testid": "dog-ear"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "attrs": {
+                  "class": "css-1bwgs0x"
+                },
+                "children": [
+                  {
+                    "tag": "a",
+                    "attrs": {
+                      "href": "https://example.invalid/products/DEMO123",
+                      "class": "css-1my37vd"
+                    },
+                    "children": [
+                      {
+                        "tag": "p",
+                        "attrs": {
+                          "title": "Example Liftgate Support",
+                          "class": "css-tc4f3w"
+                        },
+                        "children": [
+                          "Example Liftgate Support"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {},
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "aria-label": "Part number D E M O 1 2 3",
+                      "class": "css-scvhiv"
+                    },
+                    "children": [
+                      "Part # DEMO123"
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {
+                  "data-testid": "price-box",
+                  "class": "css-1qa1a31"
+                },
+                "children": [
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "aria-label": "42.99",
+                      "class": "css-iib095"
+                    },
+                    "children": [
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-t2rzm7"
+                        },
+                        "children": [
+                          "$"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-15cggpf"
+                        },
+                        "children": [
+                          "42"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-2izyy6"
+                        },
+                        "children": [
+                          ".99"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "expected": [
+        {
+          "title": "Example Liftgate Support",
+          "part_number": "DEMO123",
+          "price_regular_raw": null,
+          "price_clearance_raw": "$15.95",
+          "price_effective_raw": "$15.95"
+        },
+        {
+          "title": "Example Liftgate Support",
+          "part_number": "DEMO123",
+          "price_regular_raw": "$42.99",
+          "price_clearance_raw": null,
+          "price_effective_raw": "$42.99"
+        }
+      ]
+    },
+    {
+      "name": "unassociated_shared_clearance_label",
+      "tree": {
+        "tag": "document",
+        "attrs": {},
+        "children": [
+          {
+            "tag": "div",
+            "attrs": {
+              "data-testid": "dog-ear"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "attrs": {
+                  "class": "css-1bwgs0x"
+                },
+                "children": [
+                  {
+                    "tag": "a",
+                    "attrs": {
+                      "href": "https://example.invalid/products/DEMO123",
+                      "class": "css-1my37vd"
+                    },
+                    "children": [
+                      {
+                        "tag": "p",
+                        "attrs": {
+                          "title": "Example Liftgate Support",
+                          "class": "css-tc4f3w"
+                        },
+                        "children": [
+                          "Example Liftgate Support"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {},
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "aria-label": "Part number D E M O 1 2 3",
+                      "class": "css-scvhiv"
+                    },
+                    "children": [
+                      "Part # DEMO123"
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {
+                  "data-testid": "price-box",
+                  "class": "css-1qa1a31"
+                },
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {},
+                    "children": [
+                      "Clearance"
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "aria-label": "42.99",
+                      "class": "css-iib095"
+                    },
+                    "children": [
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-t2rzm7"
+                        },
+                        "children": [
+                          "$"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-15cggpf"
+                        },
+                        "children": [
+                          "42"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-2izyy6"
+                        },
+                        "children": [
+                          ".99"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "aria-label": "15.95",
+                      "class": "css-iib095"
+                    },
+                    "children": [
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-t2rzm7"
+                        },
+                        "children": [
+                          "$"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-15cggpf"
+                        },
+                        "children": [
+                          "15"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-2izyy6"
+                        },
+                        "children": [
+                          ".95"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "expected": [
+        {
+          "title": "Example Liftgate Support",
+          "part_number": "DEMO123",
+          "price_regular_raw": null,
+          "price_clearance_raw": null,
+          "price_effective_raw": null
+        }
+      ]
+    },
+    {
+      "name": "regular_node_without_price_box",
+      "tree": {
+        "tag": "document",
+        "attrs": {},
+        "children": [
+          {
+            "tag": "div",
+            "attrs": {
+              "data-testid": "dog-ear"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "attrs": {
+                  "class": "css-1bwgs0x"
+                },
+                "children": [
+                  {
+                    "tag": "a",
+                    "attrs": {
+                      "href": "https://example.invalid/products/DEMO123",
+                      "class": "css-1my37vd"
+                    },
+                    "children": [
+                      {
+                        "tag": "p",
+                        "attrs": {
+                          "title": "Example Liftgate Support",
+                          "class": "css-tc4f3w"
+                        },
+                        "children": [
+                          "Example Liftgate Support"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {},
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "aria-label": "Part number D E M O 1 2 3",
+                      "class": "css-scvhiv"
+                    },
+                    "children": [
+                      "Part # DEMO123"
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {
+                  "aria-label": "42.99",
+                  "class": "css-iib095"
+                },
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "class": "css-t2rzm7"
+                    },
+                    "children": [
+                      "$"
+                    ]
+                  },
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "class": "css-15cggpf"
+                    },
+                    "children": [
+                      "42"
+                    ]
+                  },
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "class": "css-2izyy6"
+                    },
+                    "children": [
+                      ".99"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "expected": [
+        {
+          "title": "Example Liftgate Support",
+          "part_number": "DEMO123",
+          "price_regular_raw": "$42.99",
+          "price_clearance_raw": null,
+          "price_effective_raw": "$42.99"
+        }
+      ]
+    },
+    {
+      "name": "clearance_node_without_price_box",
+      "tree": {
+        "tag": "document",
+        "attrs": {},
+        "children": [
+          {
+            "tag": "div",
+            "attrs": {
+              "data-testid": "dog-ear"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "attrs": {
+                  "class": "css-1bwgs0x"
+                },
+                "children": [
+                  {
+                    "tag": "a",
+                    "attrs": {
+                      "href": "https://example.invalid/products/DEMO123",
+                      "class": "css-1my37vd"
+                    },
+                    "children": [
+                      {
+                        "tag": "p",
+                        "attrs": {
+                          "title": "Example Liftgate Support",
+                          "class": "css-tc4f3w"
+                        },
+                        "children": [
+                          "Example Liftgate Support"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {},
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "aria-label": "Part number D E M O 1 2 3",
+                      "class": "css-scvhiv"
+                    },
+                    "children": [
+                      "Part # DEMO123"
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {
+                  "aria-label": "15.95",
+                  "class": "css-iib095"
+                },
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "class": "css-vurnku"
+                    },
+                    "children": [
+                      "Clearance\u00a0"
+                    ]
+                  },
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "class": "css-t2rzm7"
+                    },
+                    "children": [
+                      "$"
+                    ]
+                  },
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "class": "css-15cggpf"
+                    },
+                    "children": [
+                      "15"
+                    ]
+                  },
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "class": "css-2izyy6"
+                    },
+                    "children": [
+                      ".95"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "expected": [
+        {
+          "title": "Example Liftgate Support",
+          "part_number": "DEMO123",
+          "price_regular_raw": null,
+          "price_clearance_raw": "$15.95",
+          "price_effective_raw": "$15.95"
+        }
+      ]
+    },
+    {
+      "name": "unrelated_card_clearance_text",
+      "tree": {
+        "tag": "document",
+        "attrs": {},
+        "children": [
+          {
+            "tag": "div",
+            "attrs": {
+              "data-testid": "dog-ear"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "attrs": {
+                  "class": "css-1bwgs0x"
+                },
+                "children": [
+                  {
+                    "tag": "a",
+                    "attrs": {
+                      "href": "https://example.invalid/products/DEMO123",
+                      "class": "css-1my37vd"
+                    },
+                    "children": [
+                      {
+                        "tag": "p",
+                        "attrs": {
+                          "title": "Example Liftgate Support",
+                          "class": "css-tc4f3w"
+                        },
+                        "children": [
+                          "Example Liftgate Support"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {},
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "aria-label": "Part number D E M O 1 2 3",
+                      "class": "css-scvhiv"
+                    },
+                    "children": [
+                      "Part # DEMO123"
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {
+                  "data-testid": "price-box",
+                  "class": "css-1qa1a31"
+                },
+                "children": [
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "aria-label": "42.99",
+                      "class": "css-iib095"
+                    },
+                    "children": [
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-t2rzm7"
+                        },
+                        "children": [
+                          "$"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-15cggpf"
+                        },
+                        "children": [
+                          "42"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-2izyy6"
+                        },
+                        "children": [
+                          ".99"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "p",
+                "attrs": {},
+                "children": [
+                  "Other clearance products available"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "expected": [
+        {
+          "title": "Example Liftgate Support",
+          "part_number": "DEMO123",
+          "price_regular_raw": "$42.99",
+          "price_clearance_raw": null,
+          "price_effective_raw": "$42.99"
+        }
+      ]
+    },
+    {
+      "name": "hidden_sibling_clearance_label",
+      "tree": {
+        "tag": "document",
+        "attrs": {},
+        "children": [
+          {
+            "tag": "div",
+            "attrs": {
+              "data-testid": "dog-ear"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "attrs": {
+                  "class": "css-1bwgs0x"
+                },
+                "children": [
+                  {
+                    "tag": "a",
+                    "attrs": {
+                      "href": "https://example.invalid/products/DEMO123",
+                      "class": "css-1my37vd"
+                    },
+                    "children": [
+                      {
+                        "tag": "p",
+                        "attrs": {
+                          "title": "Example Liftgate Support",
+                          "class": "css-tc4f3w"
+                        },
+                        "children": [
+                          "Example Liftgate Support"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {},
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "aria-label": "Part number D E M O 1 2 3",
+                      "class": "css-scvhiv"
+                    },
+                    "children": [
+                      "Part # DEMO123"
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {
+                  "data-testid": "price-box",
+                  "class": "css-1qa1a31"
+                },
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "style": "display:none"
+                    },
+                    "children": [
+                      "Clearance"
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "aria-label": "42.99",
+                      "class": "css-iib095"
+                    },
+                    "children": [
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-t2rzm7"
+                        },
+                        "children": [
+                          "$"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-15cggpf"
+                        },
+                        "children": [
+                          "42"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-2izyy6"
+                        },
+                        "children": [
+                          ".99"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "expected": [
+        {
+          "title": "Example Liftgate Support",
+          "part_number": "DEMO123",
+          "price_regular_raw": "$42.99",
+          "price_clearance_raw": null,
+          "price_effective_raw": "$42.99"
+        }
+      ]
+    },
+    {
+      "name": "visibility_hidden_sibling_clearance_label",
+      "tree": {
+        "tag": "document",
+        "attrs": {},
+        "children": [
+          {
+            "tag": "div",
+            "attrs": {
+              "data-testid": "dog-ear"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "attrs": {
+                  "class": "css-1bwgs0x"
+                },
+                "children": [
+                  {
+                    "tag": "a",
+                    "attrs": {
+                      "href": "https://example.invalid/products/DEMO123",
+                      "class": "css-1my37vd"
+                    },
+                    "children": [
+                      {
+                        "tag": "p",
+                        "attrs": {
+                          "title": "Example Liftgate Support",
+                          "class": "css-tc4f3w"
+                        },
+                        "children": [
+                          "Example Liftgate Support"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {},
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "aria-label": "Part number D E M O 1 2 3",
+                      "class": "css-scvhiv"
+                    },
+                    "children": [
+                      "Part # DEMO123"
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {
+                  "data-testid": "price-box",
+                  "class": "css-1qa1a31"
+                },
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "style": "visibility:hidden"
+                    },
+                    "children": [
+                      "Clearance"
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "aria-label": "42.99",
+                      "class": "css-iib095"
+                    },
+                    "children": [
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-t2rzm7"
+                        },
+                        "children": [
+                          "$"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-15cggpf"
+                        },
+                        "children": [
+                          "42"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-2izyy6"
+                        },
+                        "children": [
+                          ".99"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "expected": [
+        {
+          "title": "Example Liftgate Support",
+          "part_number": "DEMO123",
+          "price_regular_raw": "$42.99",
+          "price_clearance_raw": null,
+          "price_effective_raw": "$42.99"
+        }
+      ]
+    },
+    {
+      "name": "hidden_attribute_clearance_label",
+      "tree": {
+        "tag": "document",
+        "attrs": {},
+        "children": [
+          {
+            "tag": "div",
+            "attrs": {
+              "data-testid": "dog-ear"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "attrs": {
+                  "class": "css-1bwgs0x"
+                },
+                "children": [
+                  {
+                    "tag": "a",
+                    "attrs": {
+                      "href": "https://example.invalid/products/DEMO123",
+                      "class": "css-1my37vd"
+                    },
+                    "children": [
+                      {
+                        "tag": "p",
+                        "attrs": {
+                          "title": "Example Liftgate Support",
+                          "class": "css-tc4f3w"
+                        },
+                        "children": [
+                          "Example Liftgate Support"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {},
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "aria-label": "Part number D E M O 1 2 3",
+                      "class": "css-scvhiv"
+                    },
+                    "children": [
+                      "Part # DEMO123"
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {
+                  "data-testid": "price-box",
+                  "class": "css-1qa1a31"
+                },
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "hidden": ""
+                    },
+                    "children": [
+                      "Clearance"
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "aria-label": "42.99",
+                      "class": "css-iib095"
+                    },
+                    "children": [
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-t2rzm7"
+                        },
+                        "children": [
+                          "$"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-15cggpf"
+                        },
+                        "children": [
+                          "42"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-2izyy6"
+                        },
+                        "children": [
+                          ".99"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "expected": [
+        {
+          "title": "Example Liftgate Support",
+          "part_number": "DEMO123",
+          "price_regular_raw": "$42.99",
+          "price_clearance_raw": null,
+          "price_effective_raw": "$42.99"
+        }
+      ]
+    },
+    {
+      "name": "nested_strict_wrapper",
+      "tree": {
+        "tag": "document",
+        "attrs": {},
+        "children": [
+          {
+            "tag": "div",
+            "attrs": {
+              "data-testid": "dog-ear"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "attrs": {
+                  "class": "css-1bwgs0x"
+                },
+                "children": [
+                  {
+                    "tag": "a",
+                    "attrs": {
+                      "href": "https://example.invalid/products/DEMO123",
+                      "class": "css-1my37vd"
+                    },
+                    "children": [
+                      {
+                        "tag": "p",
+                        "attrs": {
+                          "title": "Example Liftgate Support",
+                          "class": "css-tc4f3w"
+                        },
+                        "children": [
+                          "Example Liftgate Support"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {},
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "aria-label": "Part number D E M O 1 2 3",
+                      "class": "css-scvhiv"
+                    },
+                    "children": [
+                      "Part # DEMO123"
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {
+                  "data-testid": "price-box",
+                  "class": "css-1qa1a31"
+                },
+                "children": [
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "class": "css-iib095"
+                    },
+                    "children": [
+                      {
+                        "tag": "div",
+                        "attrs": {
+                          "aria-label": "42.99",
+                          "class": "css-iib095"
+                        },
+                        "children": [
+                          {
+                            "tag": "span",
+                            "attrs": {
+                              "class": "css-t2rzm7"
+                            },
+                            "children": [
+                              "$"
+                            ]
+                          },
+                          {
+                            "tag": "span",
+                            "attrs": {
+                              "class": "css-15cggpf"
+                            },
+                            "children": [
+                              "42"
+                            ]
+                          },
+                          {
+                            "tag": "span",
+                            "attrs": {
+                              "class": "css-2izyy6"
+                            },
+                            "children": [
+                              ".99"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "attrs": {
+                          "aria-label": "15.95",
+                          "class": "css-iib095"
+                        },
+                        "children": [
+                          {
+                            "tag": "span",
+                            "attrs": {
+                              "class": "css-vurnku"
+                            },
+                            "children": [
+                              "Clearance\u00a0"
+                            ]
+                          },
+                          {
+                            "tag": "span",
+                            "attrs": {
+                              "class": "css-t2rzm7"
+                            },
+                            "children": [
+                              "$"
+                            ]
+                          },
+                          {
+                            "tag": "span",
+                            "attrs": {
+                              "class": "css-15cggpf"
+                            },
+                            "children": [
+                              "15"
+                            ]
+                          },
+                          {
+                            "tag": "span",
+                            "attrs": {
+                              "class": "css-2izyy6"
+                            },
+                            "children": [
+                              ".95"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "expected": [
+        {
+          "title": "Example Liftgate Support",
+          "part_number": "DEMO123",
+          "price_regular_raw": "$42.99",
+          "price_clearance_raw": "$15.95",
+          "price_effective_raw": "$15.95"
+        }
+      ]
+    },
+    {
+      "name": "same_regular_duplicates",
+      "tree": {
+        "tag": "document",
+        "attrs": {},
+        "children": [
+          {
+            "tag": "div",
+            "attrs": {
+              "data-testid": "dog-ear"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "attrs": {
+                  "class": "css-1bwgs0x"
+                },
+                "children": [
+                  {
+                    "tag": "a",
+                    "attrs": {
+                      "href": "https://example.invalid/products/DEMO123",
+                      "class": "css-1my37vd"
+                    },
+                    "children": [
+                      {
+                        "tag": "p",
+                        "attrs": {
+                          "title": "Example Liftgate Support",
+                          "class": "css-tc4f3w"
+                        },
+                        "children": [
+                          "Example Liftgate Support"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {},
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "aria-label": "Part number D E M O 1 2 3",
+                      "class": "css-scvhiv"
+                    },
+                    "children": [
+                      "Part # DEMO123"
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {
+                  "data-testid": "price-box",
+                  "class": "css-1qa1a31"
+                },
+                "children": [
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "aria-label": "42.99",
+                      "class": "css-iib095"
+                    },
+                    "children": [
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-t2rzm7"
+                        },
+                        "children": [
+                          "$"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-15cggpf"
+                        },
+                        "children": [
+                          "42"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-2izyy6"
+                        },
+                        "children": [
+                          ".99"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "aria-label": "42.99",
+                      "class": "css-iib095"
+                    },
+                    "children": [
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-t2rzm7"
+                        },
+                        "children": [
+                          "$"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-15cggpf"
+                        },
+                        "children": [
+                          "42"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-2izyy6"
+                        },
+                        "children": [
+                          ".99"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "expected": [
+        {
+          "title": "Example Liftgate Support",
+          "part_number": "DEMO123",
+          "price_regular_raw": "$42.99",
+          "price_clearance_raw": null,
+          "price_effective_raw": "$42.99"
+        }
+      ]
+    },
+    {
+      "name": "conflicting_regular_amounts",
+      "tree": {
+        "tag": "document",
+        "attrs": {},
+        "children": [
+          {
+            "tag": "div",
+            "attrs": {
+              "data-testid": "dog-ear"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "attrs": {
+                  "class": "css-1bwgs0x"
+                },
+                "children": [
+                  {
+                    "tag": "a",
+                    "attrs": {
+                      "href": "https://example.invalid/products/DEMO123",
+                      "class": "css-1my37vd"
+                    },
+                    "children": [
+                      {
+                        "tag": "p",
+                        "attrs": {
+                          "title": "Example Liftgate Support",
+                          "class": "css-tc4f3w"
+                        },
+                        "children": [
+                          "Example Liftgate Support"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {},
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "aria-label": "Part number D E M O 1 2 3",
+                      "class": "css-scvhiv"
+                    },
+                    "children": [
+                      "Part # DEMO123"
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {
+                  "data-testid": "price-box",
+                  "class": "css-1qa1a31"
+                },
+                "children": [
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "aria-label": "42.99",
+                      "class": "css-iib095"
+                    },
+                    "children": [
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-t2rzm7"
+                        },
+                        "children": [
+                          "$"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-15cggpf"
+                        },
+                        "children": [
+                          "42"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-2izyy6"
+                        },
+                        "children": [
+                          ".99"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "aria-label": "43.99",
+                      "class": "css-iib095"
+                    },
+                    "children": [
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-t2rzm7"
+                        },
+                        "children": [
+                          "$"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-15cggpf"
+                        },
+                        "children": [
+                          "43"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-2izyy6"
+                        },
+                        "children": [
+                          ".99"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "expected": [
+        {
+          "title": "Example Liftgate Support",
+          "part_number": "DEMO123",
+          "price_regular_raw": null,
+          "price_clearance_raw": null,
+          "price_effective_raw": null
+        }
+      ]
+    },
+    {
+      "name": "conflicting_clearance_amounts",
+      "tree": {
+        "tag": "document",
+        "attrs": {},
+        "children": [
+          {
+            "tag": "div",
+            "attrs": {
+              "data-testid": "dog-ear"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "attrs": {
+                  "class": "css-1bwgs0x"
+                },
+                "children": [
+                  {
+                    "tag": "a",
+                    "attrs": {
+                      "href": "https://example.invalid/products/DEMO123",
+                      "class": "css-1my37vd"
+                    },
+                    "children": [
+                      {
+                        "tag": "p",
+                        "attrs": {
+                          "title": "Example Liftgate Support",
+                          "class": "css-tc4f3w"
+                        },
+                        "children": [
+                          "Example Liftgate Support"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {},
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "aria-label": "Part number D E M O 1 2 3",
+                      "class": "css-scvhiv"
+                    },
+                    "children": [
+                      "Part # DEMO123"
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {
+                  "data-testid": "price-box",
+                  "class": "css-1qa1a31"
+                },
+                "children": [
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "aria-label": "15.95",
+                      "class": "css-iib095"
+                    },
+                    "children": [
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-vurnku"
+                        },
+                        "children": [
+                          "Clearance\u00a0"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-t2rzm7"
+                        },
+                        "children": [
+                          "$"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-15cggpf"
+                        },
+                        "children": [
+                          "15"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-2izyy6"
+                        },
+                        "children": [
+                          ".95"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "aria-label": "16.95",
+                      "class": "css-iib095"
+                    },
+                    "children": [
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-vurnku"
+                        },
+                        "children": [
+                          "Clearance\u00a0"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-t2rzm7"
+                        },
+                        "children": [
+                          "$"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-15cggpf"
+                        },
+                        "children": [
+                          "16"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-2izyy6"
+                        },
+                        "children": [
+                          ".95"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "expected": [
+        {
+          "title": "Example Liftgate Support",
+          "part_number": "DEMO123",
+          "price_regular_raw": null,
+          "price_clearance_raw": null,
+          "price_effective_raw": null
+        }
+      ]
+    },
+    {
+      "name": "multiple_fallback_tokens_ambiguous",
+      "tree": {
+        "tag": "document",
+        "attrs": {},
+        "children": [
+          {
+            "tag": "div",
+            "attrs": {
+              "data-testid": "dog-ear"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "attrs": {
+                  "class": "css-1bwgs0x"
+                },
+                "children": [
+                  {
+                    "tag": "a",
+                    "attrs": {
+                      "href": "https://example.invalid/products/DEMO123",
+                      "class": "css-1my37vd"
+                    },
+                    "children": [
+                      {
+                        "tag": "p",
+                        "attrs": {
+                          "title": "Example Liftgate Support",
+                          "class": "css-tc4f3w"
+                        },
+                        "children": [
+                          "Example Liftgate Support"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {},
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "aria-label": "Part number D E M O 1 2 3",
+                      "class": "css-scvhiv"
+                    },
+                    "children": [
+                      "Part # DEMO123"
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {
+                  "data-testid": "price-box",
+                  "class": "css-1qa1a31"
+                },
+                "children": [
+                  "Clearance $15.95; shipping $8.99"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "expected": [
+        {
+          "title": "Example Liftgate Support",
+          "part_number": "DEMO123",
+          "price_regular_raw": null,
+          "price_clearance_raw": null,
+          "price_effective_raw": null
+        }
+      ]
+    },
+    {
+      "name": "detached_label_with_shipping_amount",
+      "tree": {
+        "tag": "document",
+        "attrs": {},
+        "children": [
+          {
+            "tag": "div",
+            "attrs": {
+              "data-testid": "dog-ear"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "attrs": {
+                  "class": "css-1bwgs0x"
+                },
+                "children": [
+                  {
+                    "tag": "a",
+                    "attrs": {
+                      "href": "https://example.invalid/products/DEMO123",
+                      "class": "css-1my37vd"
+                    },
+                    "children": [
+                      {
+                        "tag": "p",
+                        "attrs": {
+                          "title": "Example Liftgate Support",
+                          "class": "css-tc4f3w"
+                        },
+                        "children": [
+                          "Example Liftgate Support"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {},
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "aria-label": "Part number D E M O 1 2 3",
+                      "class": "css-scvhiv"
+                    },
+                    "children": [
+                      "Part # DEMO123"
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {
+                  "data-testid": "price-box",
+                  "class": "css-1qa1a31"
+                },
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {},
+                    "children": [
+                      "Clearance"
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "aria-label": "15.95",
+                      "class": "css-iib095"
+                    },
+                    "children": [
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-t2rzm7"
+                        },
+                        "children": [
+                          "$"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-15cggpf"
+                        },
+                        "children": [
+                          "15"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {
+                          "class": "css-2izyy6"
+                        },
+                        "children": [
+                          ".95"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "span",
+                    "attrs": {},
+                    "children": [
+                      "Shipping $8.99"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "expected": [
+        {
+          "title": "Example Liftgate Support",
+          "part_number": "DEMO123",
+          "price_regular_raw": null,
+          "price_clearance_raw": null,
+          "price_effective_raw": null
+        }
+      ]
+    },
+    {
+      "name": "equivalent_regular_formatting",
+      "tree": {
+        "tag": "document",
+        "attrs": {},
+        "children": [
+          {
+            "tag": "div",
+            "attrs": {
+              "data-testid": "dog-ear"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "attrs": {
+                  "class": "css-1bwgs0x"
+                },
+                "children": [
+                  {
+                    "tag": "a",
+                    "attrs": {
+                      "href": "https://example.invalid/products/DEMO123",
+                      "class": "css-1my37vd"
+                    },
+                    "children": [
+                      {
+                        "tag": "p",
+                        "attrs": {
+                          "title": "Example Liftgate Support",
+                          "class": "css-tc4f3w"
+                        },
+                        "children": [
+                          "Example Liftgate Support"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {},
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "aria-label": "Part number D E M O 1 2 3",
+                      "class": "css-scvhiv"
+                    },
+                    "children": [
+                      "Part # DEMO123"
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {
+                  "data-testid": "price-box",
+                  "class": "css-1qa1a31"
+                },
+                "children": [
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "class": "css-iib095"
+                    },
+                    "children": [
+                      "$1,234.50"
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "class": "css-iib095"
+                    },
+                    "children": [
+                      "$1234.50"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "expected": [
+        {
+          "title": "Example Liftgate Support",
+          "part_number": "DEMO123",
+          "price_regular_raw": "$1,234.50",
+          "price_clearance_raw": null,
+          "price_effective_raw": "$1,234.50"
+        }
+      ]
+    },
+    {
+      "name": "equivalent_regular_formatting_reverse",
+      "tree": {
+        "tag": "document",
+        "attrs": {},
+        "children": [
+          {
+            "tag": "div",
+            "attrs": {
+              "data-testid": "dog-ear"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "attrs": {
+                  "class": "css-1bwgs0x"
+                },
+                "children": [
+                  {
+                    "tag": "a",
+                    "attrs": {
+                      "href": "https://example.invalid/products/DEMO123",
+                      "class": "css-1my37vd"
+                    },
+                    "children": [
+                      {
+                        "tag": "p",
+                        "attrs": {
+                          "title": "Example Liftgate Support",
+                          "class": "css-tc4f3w"
+                        },
+                        "children": [
+                          "Example Liftgate Support"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {},
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "aria-label": "Part number D E M O 1 2 3",
+                      "class": "css-scvhiv"
+                    },
+                    "children": [
+                      "Part # DEMO123"
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {
+                  "data-testid": "price-box",
+                  "class": "css-1qa1a31"
+                },
+                "children": [
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "class": "css-iib095"
+                    },
+                    "children": [
+                      "$1234.50"
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "class": "css-iib095"
+                    },
+                    "children": [
+                      "$1,234.50"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "expected": [
+        {
+          "title": "Example Liftgate Support",
+          "part_number": "DEMO123",
+          "price_regular_raw": "$1234.50",
+          "price_clearance_raw": null,
+          "price_effective_raw": "$1234.50"
+        }
+      ]
+    },
+    {
+      "name": "equivalent_clearance_leading_zeroes",
+      "tree": {
+        "tag": "document",
+        "attrs": {},
+        "children": [
+          {
+            "tag": "div",
+            "attrs": {
+              "data-testid": "dog-ear"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "attrs": {
+                  "class": "css-1bwgs0x"
+                },
+                "children": [
+                  {
+                    "tag": "a",
+                    "attrs": {
+                      "href": "https://example.invalid/products/DEMO123",
+                      "class": "css-1my37vd"
+                    },
+                    "children": [
+                      {
+                        "tag": "p",
+                        "attrs": {
+                          "title": "Example Liftgate Support",
+                          "class": "css-tc4f3w"
+                        },
+                        "children": [
+                          "Example Liftgate Support"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {},
+                "children": [
+                  {
+                    "tag": "span",
+                    "attrs": {
+                      "aria-label": "Part number D E M O 1 2 3",
+                      "class": "css-scvhiv"
+                    },
+                    "children": [
+                      "Part # DEMO123"
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "attrs": {
+                  "data-testid": "price-box",
+                  "class": "css-1qa1a31"
+                },
+                "children": [
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "class": "css-iib095"
+                    },
+                    "children": [
+                      "Clearance $0015.95"
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "class": "css-iib095"
+                    },
+                    "children": [
+                      "Clearance $15.95"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "expected": [
+        {
+          "title": "Example Liftgate Support",
+          "part_number": "DEMO123",
+          "price_regular_raw": null,
+          "price_clearance_raw": "$0015.95",
+          "price_effective_raw": "$0015.95"
+        }
+      ]
+    }
+  ]
+}

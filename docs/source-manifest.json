@@ -1,0 +1,42 @@
+{
+  "prepared": "2026-12-10",
+  "baseline": "Working price-classification correction based on AAP-S05",
+  "sourceInputs": [
+    {
+      "relativePath": "working/aap_scraper_pricing_fix.py",
+      "sha256": "f563688a1ee6c4a908bc9e8837ab15521f43d7e94a891e98a8ad318c6830d9bd"
+    },
+    {
+      "relativePath": "working/AdvanceAutoPartsScraper_pricing_fix.ipynb",
+      "sha256": "921ef1be77ed33215ab820442b24f4ad6b34b7a25f864414c3b2c861c31123a5"
+    },
+    {
+      "relativePath": "working/pricing_grid.js",
+      "sha256": "735bfd3f5a0c5e20a92ac5d0f371e003850c25c9b6a5fb267ee7cbb274c9d6e9"
+    },
+    {
+      "relativePath": "tools/test_pricing_fix.py",
+      "sha256": "dbcf22e9bd61aa6e537a3a6cc77b1b7c66e5a234389d28bfe948f0b17666a9b7"
+    },
+    {
+      "relativePath": "tools/pricing_dom_check.js",
+      "sha256": "f925f2c5e46d03f5e79c7850e3b7a1ca52b95c0a970b4d813830b4f40726993a"
+    },
+    {
+      "relativePath": "tools/offline_validate.py",
+      "sha256": "0aaa9abec2a182ba0627ae41fb5fa7ab80ac6883c56ad77e869719b8785489b5"
+    }
+  ],
+  "pythonBehaviorMatchesWorkingSource": true,
+  "publicScriptSha256": "7eec641b90b3f8b86899a92a54fbdc60bcb34a1c829fa89c077d830007c71236",
+  "originalsModified": false,
+  "adaptations": [
+    "Replace private-archive provenance header with public documentation link; Python AST unchanged.",
+    "Regenerate notebook around the same public script with unexecuted cells.",
+    "Move working entrypoint to repository root; launchers set the repository root as working directory.",
+    "Replace retailer product fixtures and selected-store link with clearly fictional example.invalid fixtures while retaining 37 pricing scenario definitions.",
+    "Extract only DOM helper and pricing scenario support needed for standalone offline testing.",
+    "Replace archive preservation checks with public-package consistency and integrity checks.",
+    "Add public-facing README, recreation guide, config reference, dependency declarations, and portable launchers."
+  ]
+}

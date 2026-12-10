@@ -1,0 +1,2 @@
+ts_utc,site,currency,itemtitle,part_number,product_url,price_regular_raw,price_regular_numeric,price_clearance_raw,price_clearance_numeric,price_effective_raw,price_effective_numeric
+2026-01-01T00:00:00+00:00,advanceautoparts,USD,Example Liftgate Support,DEMO123,https://example.invalid/products/DEMO123,$42.99,42.99,$15.95,15.95,$15.95,15.95

@@ -1,0 +1,14 @@
+[
+  {
+    "file": "setup.ps1",
+    "executed": false,
+    "syntaxErrorCount": 0,
+    "errors": []
+  },
+  {
+    "file": "run.ps1",
+    "executed": false,
+    "syntaxErrorCount": 0,
+    "errors": []
+  }
+]

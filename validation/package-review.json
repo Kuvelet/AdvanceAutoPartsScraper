@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-10",
+  "originalSourceInputs": [
+    {
+      "relativePath": "working/aap_scraper_pricing_fix.py",
+      "unchanged": true
+    },
+    {
+      "relativePath": "working/AdvanceAutoPartsScraper_pricing_fix.ipynb",
+      "unchanged": true
+    },
+    {
+      "relativePath": "working/pricing_grid.js",
+      "unchanged": true
+    },
+    {
+      "relativePath": "tools/test_pricing_fix.py",
+      "unchanged": true
+    },
+    {
+      "relativePath": "tools/pricing_dom_check.js",
+      "unchanged": true
+    },
+    {
+      "relativePath": "tools/offline_validate.py",
+      "unchanged": true
+    }
+  ],
+  "allOriginalSourceInputsUnchanged": true,
+  "brokenDocumentationLinks": [],
+  "sampleRowsHaveTwelveColumns": true,
+  "containsVirtualEnvironment": false,
+  "liveScraping": false,
+  "dependencyInstallation": false,
+  "published": false,
+  "sanitization": {
+    "companySecretsDetected": false,
+    "absolutePersonalPathsDetected": false,
+    "privateChatIdentifiersIncluded": false,
+    "testAndOutputData": "fictional example.invalid data",
+    "excluded": "original chat archives, runtime state, actual diagnostic HTML, environments, private datasets, earlier source versions"
+  },
+  "notes": [
+    "No installed runtime dependency compatibility test or clean-machine recreation was performed.",
+    "PowerShell launchers parsed without execution.",
+    "Sanitization is a scoped review of files selected for this public package."
+  ]
+}

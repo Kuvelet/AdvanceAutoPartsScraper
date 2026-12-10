@@ -1,0 +1,2147 @@
+{
+  "scope": "Offline source compilation and extracted JavaScript scenarios; no scraper import, browser, network or dependency installation.",
+  "pythonVersion": "3.14.5",
+  "nodeVersion": "v24.22.3",
+  "sourceSha256": "7eec641b90b3f8b86899a92a54fbdc60bcb34a1c829fa89c077d830007c71236",
+  "pythonSyntax": {
+    "passed": true,
+    "warnings": []
+  },
+  "notebook": {
+    "exactCode": true,
+    "unexecuted": true
+  },
+  "javascriptSyntax": [
+    {
+      "name": "GRID_JS",
+      "status": "passed"
+    },
+    {
+      "name": "NEXT_HREF_JS",
+      "status": "passed"
+    }
+  ],
+  "cases": [
+    {
+      "name": "synthetic_regular_card",
+      "provenance": "Synthetic regular-only product card.",
+      "actual": {
+        "mode": "cards",
+        "items": [
+          {
+            "title": "Example Liftgate Support",
+            "part_number": "DEMO123",
+            "product_url": "https://example.invalid/products/DEMO123",
+            "price_regular_raw": "$42.99",
+            "price_clearance_raw": null,
+            "price_effective_raw": "$42.99"
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "name": "row count",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "name": "row 0 title",
+          "expected": "Example Liftgate Support",
+          "actual": "Example Liftgate Support",
+          "passed": true
+        },
+        {
+          "name": "row 0 part_number",
+          "expected": "DEMO123",
+          "actual": "DEMO123",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_regular_raw",
+          "expected": "$42.99",
+          "actual": "$42.99",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_clearance_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        },
+        {
+          "name": "row 0 price_effective_raw",
+          "expected": "$42.99",
+          "actual": "$42.99",
+          "passed": true
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "name": "clearance_only",
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "actual": {
+        "mode": "cards",
+        "items": [
+          {
+            "title": "Example Liftgate Support",
+            "part_number": "DEMO123",
+            "product_url": "https://example.invalid/products/DEMO123",
+            "price_regular_raw": null,
+            "price_clearance_raw": "$15.95",
+            "price_effective_raw": "$15.95"
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "name": "row count",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "name": "row 0 title",
+          "expected": "Example Liftgate Support",
+          "actual": "Example Liftgate Support",
+          "passed": true
+        },
+        {
+          "name": "row 0 part_number",
+          "expected": "DEMO123",
+          "actual": "DEMO123",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_regular_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        },
+        {
+          "name": "row 0 price_clearance_raw",
+          "expected": "$15.95",
+          "actual": "$15.95",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_effective_raw",
+          "expected": "$15.95",
+          "actual": "$15.95",
+          "passed": true
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "name": "shared_box_regular_first",
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "actual": {
+        "mode": "cards",
+        "items": [
+          {
+            "title": "Example Liftgate Support",
+            "part_number": "DEMO123",
+            "product_url": "https://example.invalid/products/DEMO123",
+            "price_regular_raw": "$42.99",
+            "price_clearance_raw": "$15.95",
+            "price_effective_raw": "$15.95"
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "name": "row count",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "name": "row 0 title",
+          "expected": "Example Liftgate Support",
+          "actual": "Example Liftgate Support",
+          "passed": true
+        },
+        {
+          "name": "row 0 part_number",
+          "expected": "DEMO123",
+          "actual": "DEMO123",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_regular_raw",
+          "expected": "$42.99",
+          "actual": "$42.99",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_clearance_raw",
+          "expected": "$15.95",
+          "actual": "$15.95",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_effective_raw",
+          "expected": "$15.95",
+          "actual": "$15.95",
+          "passed": true
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "name": "separate_boxes_regular_first",
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "actual": {
+        "mode": "cards",
+        "items": [
+          {
+            "title": "Example Liftgate Support",
+            "part_number": "DEMO123",
+            "product_url": "https://example.invalid/products/DEMO123",
+            "price_regular_raw": "$42.99",
+            "price_clearance_raw": "$15.95",
+            "price_effective_raw": "$15.95"
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "name": "row count",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "name": "row 0 title",
+          "expected": "Example Liftgate Support",
+          "actual": "Example Liftgate Support",
+          "passed": true
+        },
+        {
+          "name": "row 0 part_number",
+          "expected": "DEMO123",
+          "actual": "DEMO123",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_regular_raw",
+          "expected": "$42.99",
+          "actual": "$42.99",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_clearance_raw",
+          "expected": "$15.95",
+          "actual": "$15.95",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_effective_raw",
+          "expected": "$15.95",
+          "actual": "$15.95",
+          "passed": true
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "name": "shared_box_clearance_first",
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "actual": {
+        "mode": "cards",
+        "items": [
+          {
+            "title": "Example Liftgate Support",
+            "part_number": "DEMO123",
+            "product_url": "https://example.invalid/products/DEMO123",
+            "price_regular_raw": "$42.99",
+            "price_clearance_raw": "$15.95",
+            "price_effective_raw": "$15.95"
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "name": "row count",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "name": "row 0 title",
+          "expected": "Example Liftgate Support",
+          "actual": "Example Liftgate Support",
+          "passed": true
+        },
+        {
+          "name": "row 0 part_number",
+          "expected": "DEMO123",
+          "actual": "DEMO123",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_regular_raw",
+          "expected": "$42.99",
+          "actual": "$42.99",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_clearance_raw",
+          "expected": "$15.95",
+          "actual": "$15.95",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_effective_raw",
+          "expected": "$15.95",
+          "actual": "$15.95",
+          "passed": true
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "name": "separate_boxes_clearance_first",
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "actual": {
+        "mode": "cards",
+        "items": [
+          {
+            "title": "Example Liftgate Support",
+            "part_number": "DEMO123",
+            "product_url": "https://example.invalid/products/DEMO123",
+            "price_regular_raw": "$42.99",
+            "price_clearance_raw": "$15.95",
+            "price_effective_raw": "$15.95"
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "name": "row count",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "name": "row 0 title",
+          "expected": "Example Liftgate Support",
+          "actual": "Example Liftgate Support",
+          "passed": true
+        },
+        {
+          "name": "row 0 part_number",
+          "expected": "DEMO123",
+          "actual": "DEMO123",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_regular_raw",
+          "expected": "$42.99",
+          "actual": "$42.99",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_clearance_raw",
+          "expected": "$15.95",
+          "actual": "$15.95",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_effective_raw",
+          "expected": "$15.95",
+          "actual": "$15.95",
+          "passed": true
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "name": "sibling_label_within_own_wrapper",
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "actual": {
+        "mode": "cards",
+        "items": [
+          {
+            "title": "Example Liftgate Support",
+            "part_number": "DEMO123",
+            "product_url": "https://example.invalid/products/DEMO123",
+            "price_regular_raw": "$42.99",
+            "price_clearance_raw": "$15.95",
+            "price_effective_raw": "$15.95"
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "name": "row count",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "name": "row 0 title",
+          "expected": "Example Liftgate Support",
+          "actual": "Example Liftgate Support",
+          "passed": true
+        },
+        {
+          "name": "row 0 part_number",
+          "expected": "DEMO123",
+          "actual": "DEMO123",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_regular_raw",
+          "expected": "$42.99",
+          "actual": "$42.99",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_clearance_raw",
+          "expected": "$15.95",
+          "actual": "$15.95",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_effective_raw",
+          "expected": "$15.95",
+          "actual": "$15.95",
+          "passed": true
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "name": "sibling_label_wrapper_before_regular",
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "actual": {
+        "mode": "cards",
+        "items": [
+          {
+            "title": "Example Liftgate Support",
+            "part_number": "DEMO123",
+            "product_url": "https://example.invalid/products/DEMO123",
+            "price_regular_raw": "$42.99",
+            "price_clearance_raw": "$15.95",
+            "price_effective_raw": "$15.95"
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "name": "row count",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "name": "row 0 title",
+          "expected": "Example Liftgate Support",
+          "actual": "Example Liftgate Support",
+          "passed": true
+        },
+        {
+          "name": "row 0 part_number",
+          "expected": "DEMO123",
+          "actual": "DEMO123",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_regular_raw",
+          "expected": "$42.99",
+          "actual": "$42.99",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_clearance_raw",
+          "expected": "$15.95",
+          "actual": "$15.95",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_effective_raw",
+          "expected": "$15.95",
+          "actual": "$15.95",
+          "passed": true
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "name": "single_box_sibling_clearance_label",
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "actual": {
+        "mode": "cards",
+        "items": [
+          {
+            "title": "Example Liftgate Support",
+            "part_number": "DEMO123",
+            "product_url": "https://example.invalid/products/DEMO123",
+            "price_regular_raw": null,
+            "price_clearance_raw": "$15.95",
+            "price_effective_raw": "$15.95"
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "name": "row count",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "name": "row 0 title",
+          "expected": "Example Liftgate Support",
+          "actual": "Example Liftgate Support",
+          "passed": true
+        },
+        {
+          "name": "row 0 part_number",
+          "expected": "DEMO123",
+          "actual": "DEMO123",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_regular_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        },
+        {
+          "name": "row 0 price_clearance_raw",
+          "expected": "$15.95",
+          "actual": "$15.95",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_effective_raw",
+          "expected": "$15.95",
+          "actual": "$15.95",
+          "passed": true
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "name": "equal_regular_and_clearance_amounts",
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "actual": {
+        "mode": "cards",
+        "items": [
+          {
+            "title": "Example Liftgate Support",
+            "part_number": "DEMO123",
+            "product_url": "https://example.invalid/products/DEMO123",
+            "price_regular_raw": "$42.99",
+            "price_clearance_raw": "$42.99",
+            "price_effective_raw": "$42.99"
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "name": "row count",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "name": "row 0 title",
+          "expected": "Example Liftgate Support",
+          "actual": "Example Liftgate Support",
+          "passed": true
+        },
+        {
+          "name": "row 0 part_number",
+          "expected": "DEMO123",
+          "actual": "DEMO123",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_regular_raw",
+          "expected": "$42.99",
+          "actual": "$42.99",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_clearance_raw",
+          "expected": "$42.99",
+          "actual": "$42.99",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_effective_raw",
+          "expected": "$42.99",
+          "actual": "$42.99",
+          "passed": true
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "name": "aria_only_regular",
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "actual": {
+        "mode": "cards",
+        "items": [
+          {
+            "title": "Example Liftgate Support",
+            "part_number": "DEMO123",
+            "product_url": "https://example.invalid/products/DEMO123",
+            "price_regular_raw": "$42.99",
+            "price_clearance_raw": null,
+            "price_effective_raw": "$42.99"
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "name": "row count",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "name": "row 0 title",
+          "expected": "Example Liftgate Support",
+          "actual": "Example Liftgate Support",
+          "passed": true
+        },
+        {
+          "name": "row 0 part_number",
+          "expected": "DEMO123",
+          "actual": "DEMO123",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_regular_raw",
+          "expected": "$42.99",
+          "actual": "$42.99",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_clearance_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        },
+        {
+          "name": "row 0 price_effective_raw",
+          "expected": "$42.99",
+          "actual": "$42.99",
+          "passed": true
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "name": "aria_only_clearance",
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "actual": {
+        "mode": "cards",
+        "items": [
+          {
+            "title": "Example Liftgate Support",
+            "part_number": "DEMO123",
+            "product_url": "https://example.invalid/products/DEMO123",
+            "price_regular_raw": null,
+            "price_clearance_raw": "$15.95",
+            "price_effective_raw": "$15.95"
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "name": "row count",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "name": "row 0 title",
+          "expected": "Example Liftgate Support",
+          "actual": "Example Liftgate Support",
+          "passed": true
+        },
+        {
+          "name": "row 0 part_number",
+          "expected": "DEMO123",
+          "actual": "DEMO123",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_regular_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        },
+        {
+          "name": "row 0 price_clearance_raw",
+          "expected": "$15.95",
+          "actual": "$15.95",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_effective_raw",
+          "expected": "$15.95",
+          "actual": "$15.95",
+          "passed": true
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "name": "split_text_without_aria",
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "actual": {
+        "mode": "cards",
+        "items": [
+          {
+            "title": "Example Liftgate Support",
+            "part_number": "DEMO123",
+            "product_url": "https://example.invalid/products/DEMO123",
+            "price_regular_raw": "$42.99",
+            "price_clearance_raw": null,
+            "price_effective_raw": "$42.99"
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "name": "row count",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "name": "row 0 title",
+          "expected": "Example Liftgate Support",
+          "actual": "Example Liftgate Support",
+          "passed": true
+        },
+        {
+          "name": "row 0 part_number",
+          "expected": "DEMO123",
+          "actual": "DEMO123",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_regular_raw",
+          "expected": "$42.99",
+          "actual": "$42.99",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_clearance_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        },
+        {
+          "name": "row 0 price_effective_raw",
+          "expected": "$42.99",
+          "actual": "$42.99",
+          "passed": true
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "name": "fallback_single_regular_box",
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "actual": {
+        "mode": "cards",
+        "items": [
+          {
+            "title": "Example Liftgate Support",
+            "part_number": "DEMO123",
+            "product_url": "https://example.invalid/products/DEMO123",
+            "price_regular_raw": "$42.99",
+            "price_clearance_raw": null,
+            "price_effective_raw": "$42.99"
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "name": "row count",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "name": "row 0 title",
+          "expected": "Example Liftgate Support",
+          "actual": "Example Liftgate Support",
+          "passed": true
+        },
+        {
+          "name": "row 0 part_number",
+          "expected": "DEMO123",
+          "actual": "DEMO123",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_regular_raw",
+          "expected": "$42.99",
+          "actual": "$42.99",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_clearance_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        },
+        {
+          "name": "row 0 price_effective_raw",
+          "expected": "$42.99",
+          "actual": "$42.99",
+          "passed": true
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "name": "fallback_single_clearance_box",
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "actual": {
+        "mode": "cards",
+        "items": [
+          {
+            "title": "Example Liftgate Support",
+            "part_number": "DEMO123",
+            "product_url": "https://example.invalid/products/DEMO123",
+            "price_regular_raw": null,
+            "price_clearance_raw": "$15.95",
+            "price_effective_raw": "$15.95"
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "name": "row count",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "name": "row 0 title",
+          "expected": "Example Liftgate Support",
+          "actual": "Example Liftgate Support",
+          "passed": true
+        },
+        {
+          "name": "row 0 part_number",
+          "expected": "DEMO123",
+          "actual": "DEMO123",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_regular_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        },
+        {
+          "name": "row 0 price_clearance_raw",
+          "expected": "$15.95",
+          "actual": "$15.95",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_effective_raw",
+          "expected": "$15.95",
+          "actual": "$15.95",
+          "passed": true
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "name": "no_price_box_no_delivery_fee_fallback",
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "actual": {
+        "mode": "cards",
+        "items": [
+          {
+            "title": "Example Liftgate Support",
+            "part_number": "DEMO123",
+            "product_url": "https://example.invalid/products/DEMO123",
+            "price_regular_raw": null,
+            "price_clearance_raw": null,
+            "price_effective_raw": null
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "name": "row count",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "name": "row 0 title",
+          "expected": "Example Liftgate Support",
+          "actual": "Example Liftgate Support",
+          "passed": true
+        },
+        {
+          "name": "row 0 part_number",
+          "expected": "DEMO123",
+          "actual": "DEMO123",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_regular_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        },
+        {
+          "name": "row 0 price_clearance_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        },
+        {
+          "name": "row 0 price_effective_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "name": "missing_amount_in_price_box",
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "actual": {
+        "mode": "cards",
+        "items": [
+          {
+            "title": "Example Liftgate Support",
+            "part_number": "DEMO123",
+            "product_url": "https://example.invalid/products/DEMO123",
+            "price_regular_raw": null,
+            "price_clearance_raw": null,
+            "price_effective_raw": null
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "name": "row count",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "name": "row 0 title",
+          "expected": "Example Liftgate Support",
+          "actual": "Example Liftgate Support",
+          "passed": true
+        },
+        {
+          "name": "row 0 part_number",
+          "expected": "DEMO123",
+          "actual": "DEMO123",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_regular_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        },
+        {
+          "name": "row 0 price_clearance_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        },
+        {
+          "name": "row 0 price_effective_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "name": "hidden_regular_node",
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "actual": {
+        "mode": "cards",
+        "items": [
+          {
+            "title": "Example Liftgate Support",
+            "part_number": "DEMO123",
+            "product_url": "https://example.invalid/products/DEMO123",
+            "price_regular_raw": null,
+            "price_clearance_raw": "$15.95",
+            "price_effective_raw": "$15.95"
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "name": "row count",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "name": "row 0 title",
+          "expected": "Example Liftgate Support",
+          "actual": "Example Liftgate Support",
+          "passed": true
+        },
+        {
+          "name": "row 0 part_number",
+          "expected": "DEMO123",
+          "actual": "DEMO123",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_regular_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        },
+        {
+          "name": "row 0 price_clearance_raw",
+          "expected": "$15.95",
+          "actual": "$15.95",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_effective_raw",
+          "expected": "$15.95",
+          "actual": "$15.95",
+          "passed": true
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "name": "hidden_clearance_ancestor",
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "actual": {
+        "mode": "cards",
+        "items": [
+          {
+            "title": "Example Liftgate Support",
+            "part_number": "DEMO123",
+            "product_url": "https://example.invalid/products/DEMO123",
+            "price_regular_raw": "$42.99",
+            "price_clearance_raw": null,
+            "price_effective_raw": "$42.99"
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "name": "row count",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "name": "row 0 title",
+          "expected": "Example Liftgate Support",
+          "actual": "Example Liftgate Support",
+          "passed": true
+        },
+        {
+          "name": "row 0 part_number",
+          "expected": "DEMO123",
+          "actual": "DEMO123",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_regular_raw",
+          "expected": "$42.99",
+          "actual": "$42.99",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_clearance_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        },
+        {
+          "name": "row 0 price_effective_raw",
+          "expected": "$42.99",
+          "actual": "$42.99",
+          "passed": true
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "name": "hidden_clearance_visibility",
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "actual": {
+        "mode": "cards",
+        "items": [
+          {
+            "title": "Example Liftgate Support",
+            "part_number": "DEMO123",
+            "product_url": "https://example.invalid/products/DEMO123",
+            "price_regular_raw": "$42.99",
+            "price_clearance_raw": null,
+            "price_effective_raw": "$42.99"
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "name": "row count",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "name": "row 0 title",
+          "expected": "Example Liftgate Support",
+          "actual": "Example Liftgate Support",
+          "passed": true
+        },
+        {
+          "name": "row 0 part_number",
+          "expected": "DEMO123",
+          "actual": "DEMO123",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_regular_raw",
+          "expected": "$42.99",
+          "actual": "$42.99",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_clearance_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        },
+        {
+          "name": "row 0 price_effective_raw",
+          "expected": "$42.99",
+          "actual": "$42.99",
+          "passed": true
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "name": "multiple_cards_independent",
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "actual": {
+        "mode": "cards",
+        "items": [
+          {
+            "title": "Example Liftgate Support",
+            "part_number": "DEMO123",
+            "product_url": "https://example.invalid/products/DEMO123",
+            "price_regular_raw": null,
+            "price_clearance_raw": "$15.95",
+            "price_effective_raw": "$15.95"
+          },
+          {
+            "title": "Example Liftgate Support",
+            "part_number": "DEMO123",
+            "product_url": "https://example.invalid/products/DEMO123",
+            "price_regular_raw": "$42.99",
+            "price_clearance_raw": null,
+            "price_effective_raw": "$42.99"
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "name": "row count",
+          "expected": 2,
+          "actual": 2,
+          "passed": true
+        },
+        {
+          "name": "row 0 title",
+          "expected": "Example Liftgate Support",
+          "actual": "Example Liftgate Support",
+          "passed": true
+        },
+        {
+          "name": "row 0 part_number",
+          "expected": "DEMO123",
+          "actual": "DEMO123",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_regular_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        },
+        {
+          "name": "row 0 price_clearance_raw",
+          "expected": "$15.95",
+          "actual": "$15.95",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_effective_raw",
+          "expected": "$15.95",
+          "actual": "$15.95",
+          "passed": true
+        },
+        {
+          "name": "row 1 title",
+          "expected": "Example Liftgate Support",
+          "actual": "Example Liftgate Support",
+          "passed": true
+        },
+        {
+          "name": "row 1 part_number",
+          "expected": "DEMO123",
+          "actual": "DEMO123",
+          "passed": true
+        },
+        {
+          "name": "row 1 price_regular_raw",
+          "expected": "$42.99",
+          "actual": "$42.99",
+          "passed": true
+        },
+        {
+          "name": "row 1 price_clearance_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        },
+        {
+          "name": "row 1 price_effective_raw",
+          "expected": "$42.99",
+          "actual": "$42.99",
+          "passed": true
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "name": "unassociated_shared_clearance_label",
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "actual": {
+        "mode": "cards",
+        "items": [
+          {
+            "title": "Example Liftgate Support",
+            "part_number": "DEMO123",
+            "product_url": "https://example.invalid/products/DEMO123",
+            "price_regular_raw": null,
+            "price_clearance_raw": null,
+            "price_effective_raw": null
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "name": "row count",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "name": "row 0 title",
+          "expected": "Example Liftgate Support",
+          "actual": "Example Liftgate Support",
+          "passed": true
+        },
+        {
+          "name": "row 0 part_number",
+          "expected": "DEMO123",
+          "actual": "DEMO123",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_regular_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        },
+        {
+          "name": "row 0 price_clearance_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        },
+        {
+          "name": "row 0 price_effective_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "name": "regular_node_without_price_box",
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "actual": {
+        "mode": "cards",
+        "items": [
+          {
+            "title": "Example Liftgate Support",
+            "part_number": "DEMO123",
+            "product_url": "https://example.invalid/products/DEMO123",
+            "price_regular_raw": "$42.99",
+            "price_clearance_raw": null,
+            "price_effective_raw": "$42.99"
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "name": "row count",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "name": "row 0 title",
+          "expected": "Example Liftgate Support",
+          "actual": "Example Liftgate Support",
+          "passed": true
+        },
+        {
+          "name": "row 0 part_number",
+          "expected": "DEMO123",
+          "actual": "DEMO123",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_regular_raw",
+          "expected": "$42.99",
+          "actual": "$42.99",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_clearance_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        },
+        {
+          "name": "row 0 price_effective_raw",
+          "expected": "$42.99",
+          "actual": "$42.99",
+          "passed": true
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "name": "clearance_node_without_price_box",
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "actual": {
+        "mode": "cards",
+        "items": [
+          {
+            "title": "Example Liftgate Support",
+            "part_number": "DEMO123",
+            "product_url": "https://example.invalid/products/DEMO123",
+            "price_regular_raw": null,
+            "price_clearance_raw": "$15.95",
+            "price_effective_raw": "$15.95"
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "name": "row count",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "name": "row 0 title",
+          "expected": "Example Liftgate Support",
+          "actual": "Example Liftgate Support",
+          "passed": true
+        },
+        {
+          "name": "row 0 part_number",
+          "expected": "DEMO123",
+          "actual": "DEMO123",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_regular_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        },
+        {
+          "name": "row 0 price_clearance_raw",
+          "expected": "$15.95",
+          "actual": "$15.95",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_effective_raw",
+          "expected": "$15.95",
+          "actual": "$15.95",
+          "passed": true
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "name": "unrelated_card_clearance_text",
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "actual": {
+        "mode": "cards",
+        "items": [
+          {
+            "title": "Example Liftgate Support",
+            "part_number": "DEMO123",
+            "product_url": "https://example.invalid/products/DEMO123",
+            "price_regular_raw": "$42.99",
+            "price_clearance_raw": null,
+            "price_effective_raw": "$42.99"
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "name": "row count",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "name": "row 0 title",
+          "expected": "Example Liftgate Support",
+          "actual": "Example Liftgate Support",
+          "passed": true
+        },
+        {
+          "name": "row 0 part_number",
+          "expected": "DEMO123",
+          "actual": "DEMO123",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_regular_raw",
+          "expected": "$42.99",
+          "actual": "$42.99",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_clearance_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        },
+        {
+          "name": "row 0 price_effective_raw",
+          "expected": "$42.99",
+          "actual": "$42.99",
+          "passed": true
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "name": "hidden_sibling_clearance_label",
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "actual": {
+        "mode": "cards",
+        "items": [
+          {
+            "title": "Example Liftgate Support",
+            "part_number": "DEMO123",
+            "product_url": "https://example.invalid/products/DEMO123",
+            "price_regular_raw": "$42.99",
+            "price_clearance_raw": null,
+            "price_effective_raw": "$42.99"
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "name": "row count",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "name": "row 0 title",
+          "expected": "Example Liftgate Support",
+          "actual": "Example Liftgate Support",
+          "passed": true
+        },
+        {
+          "name": "row 0 part_number",
+          "expected": "DEMO123",
+          "actual": "DEMO123",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_regular_raw",
+          "expected": "$42.99",
+          "actual": "$42.99",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_clearance_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        },
+        {
+          "name": "row 0 price_effective_raw",
+          "expected": "$42.99",
+          "actual": "$42.99",
+          "passed": true
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "name": "visibility_hidden_sibling_clearance_label",
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "actual": {
+        "mode": "cards",
+        "items": [
+          {
+            "title": "Example Liftgate Support",
+            "part_number": "DEMO123",
+            "product_url": "https://example.invalid/products/DEMO123",
+            "price_regular_raw": "$42.99",
+            "price_clearance_raw": null,
+            "price_effective_raw": "$42.99"
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "name": "row count",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "name": "row 0 title",
+          "expected": "Example Liftgate Support",
+          "actual": "Example Liftgate Support",
+          "passed": true
+        },
+        {
+          "name": "row 0 part_number",
+          "expected": "DEMO123",
+          "actual": "DEMO123",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_regular_raw",
+          "expected": "$42.99",
+          "actual": "$42.99",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_clearance_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        },
+        {
+          "name": "row 0 price_effective_raw",
+          "expected": "$42.99",
+          "actual": "$42.99",
+          "passed": true
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "name": "hidden_attribute_clearance_label",
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "actual": {
+        "mode": "cards",
+        "items": [
+          {
+            "title": "Example Liftgate Support",
+            "part_number": "DEMO123",
+            "product_url": "https://example.invalid/products/DEMO123",
+            "price_regular_raw": "$42.99",
+            "price_clearance_raw": null,
+            "price_effective_raw": "$42.99"
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "name": "row count",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "name": "row 0 title",
+          "expected": "Example Liftgate Support",
+          "actual": "Example Liftgate Support",
+          "passed": true
+        },
+        {
+          "name": "row 0 part_number",
+          "expected": "DEMO123",
+          "actual": "DEMO123",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_regular_raw",
+          "expected": "$42.99",
+          "actual": "$42.99",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_clearance_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        },
+        {
+          "name": "row 0 price_effective_raw",
+          "expected": "$42.99",
+          "actual": "$42.99",
+          "passed": true
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "name": "nested_strict_wrapper",
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "actual": {
+        "mode": "cards",
+        "items": [
+          {
+            "title": "Example Liftgate Support",
+            "part_number": "DEMO123",
+            "product_url": "https://example.invalid/products/DEMO123",
+            "price_regular_raw": "$42.99",
+            "price_clearance_raw": "$15.95",
+            "price_effective_raw": "$15.95"
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "name": "row count",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "name": "row 0 title",
+          "expected": "Example Liftgate Support",
+          "actual": "Example Liftgate Support",
+          "passed": true
+        },
+        {
+          "name": "row 0 part_number",
+          "expected": "DEMO123",
+          "actual": "DEMO123",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_regular_raw",
+          "expected": "$42.99",
+          "actual": "$42.99",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_clearance_raw",
+          "expected": "$15.95",
+          "actual": "$15.95",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_effective_raw",
+          "expected": "$15.95",
+          "actual": "$15.95",
+          "passed": true
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "name": "same_regular_duplicates",
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "actual": {
+        "mode": "cards",
+        "items": [
+          {
+            "title": "Example Liftgate Support",
+            "part_number": "DEMO123",
+            "product_url": "https://example.invalid/products/DEMO123",
+            "price_regular_raw": "$42.99",
+            "price_clearance_raw": null,
+            "price_effective_raw": "$42.99"
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "name": "row count",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "name": "row 0 title",
+          "expected": "Example Liftgate Support",
+          "actual": "Example Liftgate Support",
+          "passed": true
+        },
+        {
+          "name": "row 0 part_number",
+          "expected": "DEMO123",
+          "actual": "DEMO123",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_regular_raw",
+          "expected": "$42.99",
+          "actual": "$42.99",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_clearance_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        },
+        {
+          "name": "row 0 price_effective_raw",
+          "expected": "$42.99",
+          "actual": "$42.99",
+          "passed": true
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "name": "conflicting_regular_amounts",
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "actual": {
+        "mode": "cards",
+        "items": [
+          {
+            "title": "Example Liftgate Support",
+            "part_number": "DEMO123",
+            "product_url": "https://example.invalid/products/DEMO123",
+            "price_regular_raw": null,
+            "price_clearance_raw": null,
+            "price_effective_raw": null
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "name": "row count",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "name": "row 0 title",
+          "expected": "Example Liftgate Support",
+          "actual": "Example Liftgate Support",
+          "passed": true
+        },
+        {
+          "name": "row 0 part_number",
+          "expected": "DEMO123",
+          "actual": "DEMO123",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_regular_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        },
+        {
+          "name": "row 0 price_clearance_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        },
+        {
+          "name": "row 0 price_effective_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "name": "conflicting_clearance_amounts",
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "actual": {
+        "mode": "cards",
+        "items": [
+          {
+            "title": "Example Liftgate Support",
+            "part_number": "DEMO123",
+            "product_url": "https://example.invalid/products/DEMO123",
+            "price_regular_raw": null,
+            "price_clearance_raw": null,
+            "price_effective_raw": null
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "name": "row count",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "name": "row 0 title",
+          "expected": "Example Liftgate Support",
+          "actual": "Example Liftgate Support",
+          "passed": true
+        },
+        {
+          "name": "row 0 part_number",
+          "expected": "DEMO123",
+          "actual": "DEMO123",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_regular_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        },
+        {
+          "name": "row 0 price_clearance_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        },
+        {
+          "name": "row 0 price_effective_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "name": "multiple_fallback_tokens_ambiguous",
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "actual": {
+        "mode": "cards",
+        "items": [
+          {
+            "title": "Example Liftgate Support",
+            "part_number": "DEMO123",
+            "product_url": "https://example.invalid/products/DEMO123",
+            "price_regular_raw": null,
+            "price_clearance_raw": null,
+            "price_effective_raw": null
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "name": "row count",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "name": "row 0 title",
+          "expected": "Example Liftgate Support",
+          "actual": "Example Liftgate Support",
+          "passed": true
+        },
+        {
+          "name": "row 0 part_number",
+          "expected": "DEMO123",
+          "actual": "DEMO123",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_regular_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        },
+        {
+          "name": "row 0 price_clearance_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        },
+        {
+          "name": "row 0 price_effective_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "name": "detached_label_with_shipping_amount",
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "actual": {
+        "mode": "cards",
+        "items": [
+          {
+            "title": "Example Liftgate Support",
+            "part_number": "DEMO123",
+            "product_url": "https://example.invalid/products/DEMO123",
+            "price_regular_raw": null,
+            "price_clearance_raw": null,
+            "price_effective_raw": null
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "name": "row count",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "name": "row 0 title",
+          "expected": "Example Liftgate Support",
+          "actual": "Example Liftgate Support",
+          "passed": true
+        },
+        {
+          "name": "row 0 part_number",
+          "expected": "DEMO123",
+          "actual": "DEMO123",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_regular_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        },
+        {
+          "name": "row 0 price_clearance_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        },
+        {
+          "name": "row 0 price_effective_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "name": "equivalent_regular_formatting",
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "actual": {
+        "mode": "cards",
+        "items": [
+          {
+            "title": "Example Liftgate Support",
+            "part_number": "DEMO123",
+            "product_url": "https://example.invalid/products/DEMO123",
+            "price_regular_raw": "$1,234.50",
+            "price_clearance_raw": null,
+            "price_effective_raw": "$1,234.50"
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "name": "row count",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "name": "row 0 title",
+          "expected": "Example Liftgate Support",
+          "actual": "Example Liftgate Support",
+          "passed": true
+        },
+        {
+          "name": "row 0 part_number",
+          "expected": "DEMO123",
+          "actual": "DEMO123",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_regular_raw",
+          "expected": "$1,234.50",
+          "actual": "$1,234.50",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_clearance_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        },
+        {
+          "name": "row 0 price_effective_raw",
+          "expected": "$1,234.50",
+          "actual": "$1,234.50",
+          "passed": true
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "name": "equivalent_regular_formatting_reverse",
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "actual": {
+        "mode": "cards",
+        "items": [
+          {
+            "title": "Example Liftgate Support",
+            "part_number": "DEMO123",
+            "product_url": "https://example.invalid/products/DEMO123",
+            "price_regular_raw": "$1234.50",
+            "price_clearance_raw": null,
+            "price_effective_raw": "$1234.50"
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "name": "row count",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "name": "row 0 title",
+          "expected": "Example Liftgate Support",
+          "actual": "Example Liftgate Support",
+          "passed": true
+        },
+        {
+          "name": "row 0 part_number",
+          "expected": "DEMO123",
+          "actual": "DEMO123",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_regular_raw",
+          "expected": "$1234.50",
+          "actual": "$1234.50",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_clearance_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        },
+        {
+          "name": "row 0 price_effective_raw",
+          "expected": "$1234.50",
+          "actual": "$1234.50",
+          "passed": true
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "name": "equivalent_clearance_leading_zeroes",
+      "provenance": "Synthetic fixture arrangement; not real product or pricing data.",
+      "actual": {
+        "mode": "cards",
+        "items": [
+          {
+            "title": "Example Liftgate Support",
+            "part_number": "DEMO123",
+            "product_url": "https://example.invalid/products/DEMO123",
+            "price_regular_raw": null,
+            "price_clearance_raw": "$0015.95",
+            "price_effective_raw": "$0015.95"
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "name": "row count",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "name": "row 0 title",
+          "expected": "Example Liftgate Support",
+          "actual": "Example Liftgate Support",
+          "passed": true
+        },
+        {
+          "name": "row 0 part_number",
+          "expected": "DEMO123",
+          "actual": "DEMO123",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_regular_raw",
+          "expected": null,
+          "actual": null,
+          "passed": true
+        },
+        {
+          "name": "row 0 price_clearance_raw",
+          "expected": "$0015.95",
+          "actual": "$0015.95",
+          "passed": true
+        },
+        {
+          "name": "row 0 price_effective_raw",
+          "expected": "$0015.95",
+          "actual": "$0015.95",
+          "passed": true
+        }
+      ],
+      "status": "passed"
+    }
+  ],
+  "limitations": [
+    "Synthetic fixtures and limited DOM/CSS support; geometry is simulated.",
+    "No browser integration, current-site navigation, CSV writes or storage-state integration are exercised.",
+    "No measured business results or live price offers are represented."
+  ],
+  "summary": {
+    "status": "passed",
+    "casesPassed": 37,
+    "casesTotal": 37,
+    "javascriptSyntaxPassed": 2
+  }
+}
