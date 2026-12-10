@@ -28,10 +28,6 @@ The extractor associates each visible amount with its own label or a nearby wrap
 
 I defined the collection requirements and separate price fields, supplied listing markup, and identified the clearance-classification problem. Development used AI coding assistance to adapt the listing workflow and refine the price-association rules.
 
-## Verification
-
-The recorded suite passed 37 offline scenarios covering price order, shared containers, hidden elements, equal values, and ambiguous labels. It exercises the extraction JavaScript through a limited local page-element model. These checks do not establish current live-site compatibility.
-
 ## References
 
 - [Python source](aap_scraper.py) and [notebook](AdvanceAutoPartsScraper.ipynb)
